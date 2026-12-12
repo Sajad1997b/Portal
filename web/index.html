@@ -1,0 +1,201 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#E7ECF8">
+<link rel="icon" href="icon-192.png"><title>مدیریت دانشجوها</title>
+<style>
+:root{--tx:#16213A;--mut:#5b6678;--g1:rgba(255,255,255,.66);--g2:rgba(255,255,255,.34);--bd:rgba(255,255,255,.75);--hi:rgba(255,255,255,.95);--sh:rgba(45,65,130,.16);--ac:#3F6BFF;--ac2:#2F52E0;--tl:#14B8A6;--tl2:#0E9486;--field:rgba(255,255,255,.55);--sep:rgba(22,33,58,.09)}
+@media (prefers-color-scheme:dark){:root{--tx:#EAF0FF;--mut:#9aa6bf;--g1:rgba(60,72,110,.58);--g2:rgba(30,38,70,.40);--bd:rgba(255,255,255,.16);--hi:rgba(255,255,255,.22);--sh:rgba(0,0,0,.4);--field:rgba(20,28,55,.55);--sep:rgba(255,255,255,.1)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#e7ecf8}@media (prefers-color-scheme:dark){html{background:#0b1022}}
+body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;font-size:16px;line-height:1.6;color:var(--tx);padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(45% 32% at 12% 8%,rgba(96,140,255,.55),transparent 70%),radial-gradient(38% 30% at 92% 18%,rgba(180,130,255,.5),transparent 70%),radial-gradient(45% 34% at 78% 96%,rgba(40,210,190,.45),transparent 70%),radial-gradient(34% 28% at 4% 86%,rgba(255,190,150,.5),transparent 70%)}
+@media (prefers-color-scheme:dark){body::before{background:radial-gradient(45% 32% at 12% 8%,rgba(60,100,230,.5),transparent 70%),radial-gradient(38% 30% at 92% 18%,rgba(130,80,230,.45),transparent 70%),radial-gradient(45% 34% at 78% 96%,rgba(20,150,140,.4),transparent 70%)}}
+.glass,header,nav,.c,#t{background:linear-gradient(135deg,var(--g1),var(--g2));-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--bd);box-shadow:0 10px 30px var(--sh),inset 0 1.5px 0 var(--hi),inset 0 -1px 0 rgba(255,255,255,.12)}
+@supports not (backdrop-filter:blur(1px)){.glass,header,nav,.c,#t{background:rgba(245,247,252,.94)}}
+header{height:calc(60px + env(safe-area-inset-top));margin:0 10px;padding:env(safe-area-inset-top) 14px 0;position:sticky;top:max(8px,env(safe-area-inset-top));z-index:5;display:flex;gap:10px;align-items:center;border-radius:26px;height:56px;padding:0 14px;top:calc(8px + env(safe-area-inset-top))}
+header img{width:36px;height:36px;border-radius:11px;box-shadow:0 2px 8px var(--sh)}header b{flex:1;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bk{background:var(--field);border:1px solid var(--bd);padding:5px 14px;border-radius:20px;font-size:14px;cursor:pointer;display:none}
+main{padding:16px 14px;max-width:700px;margin:0 auto}
+.c{border-radius:22px;padding:14px 16px;margin-bottom:12px}
+.c[onclick]{cursor:pointer;transition:transform .15s}.c[onclick]:active{transform:scale(.985)}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.m{color:var(--mut);font-size:14px}.chip{display:inline-block;background:rgba(63,107,255,.14);color:var(--ac);border:1px solid rgba(63,107,255,.18);border-radius:20px;padding:0 10px;font-size:13px;margin-left:4px}
+@media (prefers-color-scheme:dark){.chip{color:#9db6ff}}
+.two{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+input,select,button{font:inherit;width:100%;min-height:50px;padding:11px 16px;border:1px solid var(--bd);border-radius:18px;background:var(--field);color:var(--tx);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 var(--hi),0 2px 10px var(--sh)}
+input::placeholder{color:var(--mut)}
+input:focus,select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px rgba(63,107,255,.22),inset 0 1px 0 var(--hi)}
+label{display:block;margin:14px 0 5px;font-size:14px;font-weight:bold}
+button{font-weight:bold;cursor:pointer;transition:transform .12s}button:active{transform:scale(.97)}button:disabled{opacity:.5}
+button.p{background:linear-gradient(180deg,#5b86ff,var(--ac2));color:#fff;border-color:rgba(255,255,255,.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 8px 20px rgba(63,107,255,.38)}
+button.a{background:linear-gradient(180deg,#2fd1bd,var(--tl2));color:#fff;border-color:rgba(255,255,255,.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 6px 16px rgba(20,184,166,.35)}
+.row{display:flex;gap:10px;margin:14px 0 0}
+.seg{display:flex;gap:6px;margin:12px 0;padding:5px;border-radius:22px;background:var(--field);border:1px solid var(--bd);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.seg button{min-height:42px;font-size:15px;border:0;background:none;box-shadow:none;border-radius:17px}.seg .on{background:linear-gradient(180deg,#5b86ff,var(--ac2));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 12px rgba(63,107,255,.35)}
+.hero{text-align:center;padding:18px 0 10px}.hero img{width:92px;height:92px;border-radius:26px;box-shadow:0 14px 34px var(--sh),0 0 0 1px var(--bd)}.hero h2{margin:12px 0 2px;font-size:24px}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+.g{font-weight:bold;color:var(--ac);margin:18px 6px 8px}@media (prefers-color-scheme:dark){.g{color:#9db6ff}}
+.f{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--sep)}.f:last-child{border:0}
+.f span:first-child{color:var(--mut);font-size:14px;flex:0 0 38%}.f span:nth-child(2){flex:1;word-break:break-word;text-align:left}
+.f .v{unicode-bidi:plaintext}
+.ic{width:auto;min-height:36px;padding:2px 14px;font-size:13px;border-radius:14px}
+nav{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:14px;right:14px;max-width:520px;margin:0 auto;z-index:5;display:flex;border-radius:30px;padding:6px}
+nav button{border:0;border-radius:24px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;min-height:58px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;color:var(--mut)}
+nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav .on{color:var(--ac);background:rgba(63,107,255,.15);box-shadow:inset 0 1px 0 var(--hi)}@media (prefers-color-scheme:dark){nav .on{color:#9db6ff}}
+#t{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));left:16px;right:16px;max-width:520px;margin:0 auto;padding:13px 16px;border-radius:20px;display:none;z-index:9}
+#ov{position:fixed;inset:0;background:rgba(10,16,34,.78);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+#ov img{max-width:100%;max-height:70vh;border-radius:20px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.5)}#ov button{width:auto;padding:0 28px}
+.pos{color:#1b9e55}.neg{color:#d93a3a}
+.one #fa{display:none}
+</style></head><body>
+<header><img src="icon-192.png" alt=""><b id="h">مدیریت دانشجوها</b><span id="bk" onclick="back()">→ بازگشت</span></header>
+<div id="t"></div><main id="app"></main>
+<div id="ov"><img id="oi" alt=""><div class="row"><button class="a" id="os">ذخیره</button><button onclick="ov.style.display='none'">بستن</button></div></div>
+<nav id="nav" style="display:none">
+<button data-t="list" onclick="V={t:'list'};go()"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5.5a3 3 0 0 1 0 5.5M18 14.5c2 .7 3 2.6 3 5.5"/></svg>دانشجوها</button>
+<button data-t="adv" onclick="V={t:'adv'};go()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>معرف‌ها</button>
+<button data-t="sync" onclick="V={t:'sync'};go()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4M4 5v3h3M4 13a8 8 0 0 0 14 4M20 19v-3h-3"/></svg>تنظیمات</button>
+</nav>
+<script>
+const $=s=>document.querySelector(s),enc=new TextEncoder,dec=new TextDecoder,subtle=crypto.subtle,ov=$('#ov');
+//<crypto>
+// سازگار با pubcrypto.py: کلید اصلی ← HKDF-SHA256 ← Fernet (AES-128-CBC + HMAC-SHA256)
+const b64u=s=>{s=s.trim().replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function hkdf(master,info){const k=await subtle.importKey('raw',master,'HKDF',false,['deriveBits']);return new Uint8Array(await subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:enc.encode(info)},k,256))}
+async function fdec(master,purpose,blob){
+ const bad=()=>Error('رمزگشایی ممکن نشد (کلید اصلی اشتباه است یا فایل خراب شده)');
+ let d;try{d=b64u(dec.decode(blob))}catch{throw bad()}
+ if(d.length<57||d[0]!=0x80)throw bad();
+ const key=await hkdf(master,'enc:'+purpose),hk=await subtle.importKey('raw',key.slice(0,16),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+ if(!await subtle.verify('HMAC',hk,d.slice(-32),d.slice(0,-32)))throw bad();
+ const ak=await subtle.importKey('raw',key.slice(16),'AES-CBC',false,['decrypt']);
+ try{return new Uint8Array(await subtle.decrypt({name:'AES-CBC',iv:d.slice(9,25)},ak,d.slice(25,-32)))}catch{throw bad()}}
+async function fname(master,msg,dir){const k=await subtle.importKey('raw',await hkdf(master,'filename'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return dir+hex(new Uint8Array(await subtle.sign('HMAC',k,enc.encode(msg)))).slice(0,32)+'.enc'}
+const advPath=(m,uid)=>fname(m,uid,'data/'),filePath=(m,msg)=>fname(m,msg,'data/f/');
+//</crypto>
+// ---- ذخیره امن (IndexedDB) + قفل اثر انگشت (WebAuthn)
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n)),cat=(...a)=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length}return o};
+const idb=new Promise(r=>{const q=indexedDB.open('students-panel',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>r(q.result)});
+const kv=async(m,k,v)=>{const d=await idb;return new Promise(r=>{const t=d.transaction('k','readwrite').objectStore('k'),q=m=='get'?t.get(k):m=='del'?t.delete(k):t.put(v,k);q.onsuccess=()=>r(q.result)})};
+const aesk=(k,u)=>subtle.importKey('raw',k,'AES-GCM',false,u);
+const pk=(cred,ext)=>navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{id:cred,type:'public-key'}],userVerification:'required',extensions:ext}});
+async function wrapKey(mode,cred){
+ if(mode=='prf'){const r=await pk(cred,{prf:{eval:{first:enc.encode('students-wrap')}}}),f=r.getClientExtensionResults().prf?.results?.first;if(!f)throw Error('PRF');return aesk(new Uint8Array(await subtle.digest('SHA-256',f)),['encrypt','decrypt'])}
+ await pk(cred);return kv('get','wk')}
+async function lockSave(){
+ const cred=new Uint8Array((await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Students'},user:{id:rnd(16),name:'panel',displayName:'panel'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},extensions:{prf:{}}}})).rawId);
+ let mode='prf',k;try{k=await wrapKey('prf',cred)}catch{mode='lock';k=await subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);await kv('put','wk',k)}
+ const iv=rnd(12),data=new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(JSON.stringify(S))));
+ await kv('put','cfg',{cred,mode,iv,data});return mode}
+async function unlock(c){const k=await wrapKey(c.mode,c.cred);S=JSON.parse(dec.decode(await subtle.decrypt({name:'AES-GCM',iv:c.iv},k,c.data)))}
+// ---- گیت‌هاب (فقط خواندن)
+let S,MK,ADV=[],ERR=[],INFO={},V={t:'list'},L=[],CP=[],FL=[],R={};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function gh(p,raw){const r=await fetch('https://api.github.com/repos/'+S.repo+p,{cache:'no-store',headers:{Authorization:'Bearer '+S.token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});
+ if(!r.ok){const e=Error(r.status==401?'توکن نامعتبر یا منقضی است':r.status==404?'پیدا نشد (آدرس مخزن، شاخه یا دسترسی توکن را بررسی کنید)':r.status==403?'دسترسی یا سقف درخواست گیت‌هاب: '+r.status:'خطای گیت‌هاب '+r.status);e.code=r.status;throw e}
+ return raw?new Uint8Array(await r.arrayBuffer()):r.json()}
+async function getBlob(path){let last;for(let i=1;i<=3;i++){try{return await gh('/contents/'+path+'?ref='+encodeURIComponent(S.br),1)}catch(e){last=e;if(e.code==403||e.code==404||e.code==401)throw e;await new Promise(r=>setTimeout(r,1500*i))}}throw last}
+async function loadAll(){
+ S.repo=S.repo.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//,'').replace(/\.git$|\/$/g,'');
+ if(!S.br)S.br=(await gh('')).default_branch;
+ MK=b64u(S.mk);if(MK.length!=32)throw Error('کلید اصلی باید یک رشته‌ی base64 با ۳۲ بایت باشد');
+ const acc=JSON.parse(dec.decode(await fdec(MK,'accounts',await getBlob('data/accounts.enc')))).accounts||{},seen={},us=[];
+ for(const [u,a] of Object.entries(acc))if(a.uid&&!seen[a.uid]){seen[a.uid]=1;us.push({uid:a.uid,name:a.advisor||u})}
+ ADV=[];ERR=[];let i=0;
+ await Promise.all([0,1,2,3].map(async()=>{while(i<us.length){const a=us[i++];toast(`دریافت اطلاعات معرف‌ها… ${i} از ${us.length}`);
+  try{const o=JSON.parse(dec.decode(await fdec(MK,'advisor:'+a.uid,await getBlob(await advPath(MK,a.uid)))));ADV.push({uid:a.uid,name:o.advisor||a.name,students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}})}
+  catch(e){ERR.push(a.name+': '+e.message)}}}));
+ ADV.sort((x,y)=>x.name.localeCompare(y.name,'fa'));
+ try{const c=(await gh('/commits/'+encodeURIComponent(S.br))).commit.committer.date;INFO.at=new Date(c)}catch{INFO.at=null}}
+async function fetchFile(a,s,kind,f,prog){
+ if(S.pid){if(!f.h)throw Error('این فایل هنوز برای شما منتشر نشده');const r=await fetch(`d/${S.pid}/f/${f.h}.bin`,{cache:'no-store'});if(!r.ok)throw Error('فایل پیدا نشد ('+r.status+')');return pdec('file:'+f.h,await r.arrayBuffer())}
+ const base=`file:${a.uid}:${s.row}:${kind}:${f.e}`,n=+f.c||1;
+ if(n<=1)return fdec(MK,base,await getBlob(await filePath(MK,base)));
+ const parts=[];for(let i=0;i<n;i++){prog(i+1,n);parts.push(await fdec(MK,`${base}:part:${i}:${n}`,await getBlob(await filePath(MK,`${base}:part${i}`))))}
+ const raw=cat(...parts);if(f.s&&raw.length!=+f.s)throw Error('حجم فایل سر هم‌شده با حجم ثبت‌شده نمی‌خواند');return raw}
+// ---- رابط
+const MIME={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',bmp:'image/bmp'};
+const KIND={final:'فایل نهایی پایان‌نامه',irq:'فایل نهایی عراقی',photo:'عکس دانشجو',id1:'عکس پاسپورت / کارت ملی ۱ 🔒',id2:'عکس پاسپورت ۲ 🔒'};
+const EXT={docx:'Word',pdf:'PDF'};
+const norm=s=>String(s??'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase();
+const fsize=n=>n>1048576?(n/1048576).toFixed(1)+' مگابایت':Math.max(1,Math.round(n/1024))+' کیلوبایت';
+const fdate=t=>t?new Date(t*1000).toLocaleDateString('fa-IR'):'';
+let tt;function toast(m,ms=3500){const t=$('#t');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',ms)}
+async function act(f,...a){try{await f(...a)}catch(e){toast(e.message||String(e),6000)}}
+function back(){V=V.back||{t:'list'};go()}
+function go(){const a=$('#app');document.body.classList.toggle('one',ADV.length<2);const at=document.querySelector('nav [data-t=adv]');if(at)at.style.display=S&&S.pid?'none':'';$('#nav').style.display=MK?'flex':'none';$('#bk').style.display=V.back?'inline':'none';$('#h').textContent=V.title||'مدیریت دانشجوها';
+ const tb={list:'list',stu:'list',adv:'adv',sync:'sync',inv:'sync'}[V.t];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tb));
+ if(!MK&&V.t!='setup'&&V.t!='lock')return;CP=[];a.innerHTML=({setup,lock,list,stu,adv,sync,inv})[V.t]();if(V.t=='list')rows();if(V.t!='list'||V.reset)scrollTo(0,0);V.reset=0}
+const setup=()=>`<div class=hero><img src=icon-192.png alt=""><h2>مدیریت دانشجوها</h2><div class=m>پنل مرورگر برای دیدن اطلاعات و فایل‌های دانشجوها (فقط خواندن)</div></div><div class=c>
+<label style="margin-top:0">آدرس مخزن گیت‌هاب</label><input id=r dir=ltr placeholder="user/repo" autocapitalize=off autocomplete=off>
+<label>توکن گیت‌هاب (Read-only کافی است)</label><input id=k dir=ltr type=password autocomplete=off>
+<label>کلید اصلی (MASTER_KEY)</label><input id=m dir=ltr type=password autocomplete=off>
+<div class=m style="margin-top:6px">کلید اصلی در برنامه‌ی دسکتاپ: «مدیریت ربات» ← «اتصال و گیت‌هاب»، یا در فایل <span dir=ltr>.env</span> ربات است. فقط روی همین گوشی و با قفل اثر انگشت ذخیره می‌شود.</div>
+<div class=row><button class=p onclick="act(connect)">اتصال و فعال‌سازی اثر انگشت</button></div></div>`;
+const lock=()=>`<div class=hero style="padding-top:28px"><img src=icon-192.png alt=""><h2>مدیریت دانشجوها</h2></div><div class=c style="text-align:center"><p>برای باز کردن، اثر انگشت را تأیید کنید</p><button class=p onclick="boot()">باز کردن با اثر انگشت</button><div class=row><button onclick="if(confirm('اتصال این گوشی پاک شود؟'))kv('del','cfg').then(()=>location.reload())">پاک کردن اتصال</button></div></div>`;
+async function connect(){S={repo:$('#r').value,token:$('#k').value.trim(),mk:$('#m').value.trim()};if(!S.repo||!S.token||!S.mk)throw Error('هر سه فیلد لازم است');
+ toast('در حال اتصال…');await loadAll();let m='';try{m=await lockSave();toast('قفل اثر انگشت فعال شد')}catch{toast('قفل اثر انگشت فعال نشد؛ اتصال فقط تا بستن صفحه می‌ماند',6000)}V={t:'list'};go()}
+const all=(a,arch)=>(arch?a.archive:a.students).map(s=>({s,a,arch}));
+function list(){const ar=V.arch?1:0;return`<input id=q type=search placeholder="جستجو: نام، شماره دانشجویی، عنوان، استاد…" value="${esc(V.q)}" oninput="V.q=this.value;rows()">
+<div class=seg><button class="${ar?'':'on'}" onclick="V.arch=0;V.reset=1;go()">فعال</button><button class="${ar?'on':''}" onclick="V.arch=1;V.reset=1;go()">آرشیو</button></div>
+<select id=fa onchange="V.fa=this.value;rows()"><option value="">همه‌ی معرف‌ها</option>${ADV.map(a=>`<option value="${esc(a.uid)}" ${V.fa==a.uid?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+<div class=m id=cnt style="margin:10px 2px"></div><div id=l></div>`}
+function rows(){const q=norm(V.q||'').trim();L=[];ADV.filter(a=>!V.fa||a.uid==V.fa).forEach(a=>L.push(...all(a,V.arch)));
+ if(q)L=L.filter(x=>norm(Object.entries(x.s).filter(([k,v])=>typeof v=='string'&&!/pass|passport/.test(k)).map(e=>e[1]).join(' ')+' '+x.a.name).includes(q));
+ L.sort((x,y)=>String(x.s.name_fa||x.s.name_en||'').localeCompare(String(y.s.name_fa||y.s.name_en||''),'fa'));
+ $('#cnt').textContent=L.length.toLocaleString('fa-IR')+' دانشجو';
+ $('#l').innerHTML=L.slice(0,300).map((x,i)=>{const s=x.s,nf=Object.values(s.files||{}).reduce((n,v)=>n+v.length,0);return`<div class=c onclick="V={t:'stu',i:${i},back:{...V,reset:0},title:'مشخصات دانشجو'};go()"><div class=r><b>${esc(s.name_fa||s.name_en||'بدون نام')}</b><span class=m dir=ltr>${esc(s.student_no)}</span></div>
+ ${s.title_fa?`<div class="m two">${esc(s.title_fa)}</div>`:''}<div style="margin-top:6px"><span class=chip>${esc(x.a.name)}</span>${s.field_of_study?`<span class=chip>${esc(s.field_of_study)}</span>`:''}${nf?`<span class=chip>📎 ${nf}</span>`:''}</div></div>`}).join('')||'<div class=empty>موردی پیدا نشد</div>';
+ if(L.length>300)$('#l').insertAdjacentHTML('beforeend','<div class=empty>۳۰۰ مورد اول نمایش داده شد؛ جستجو را دقیق‌تر کنید</div>')}
+function stu(){const x=L[V.i];if(!x)return'<div class=empty>پیدا نشد</div>';const{s,a,arch}=x,lay=(arch?a.alayout:a.layout).groups||[];let out=`<div class=c><b style="font-size:18px">${esc(s.name_fa||s.name_en)}</b><div class=m>معرف: ${esc(a.name)}${arch?' · آرشیو':''}</div></div>`;
+ const shown=new Set(['row','files']);
+ lay.forEach(g=>{const fs=g.fields.filter(f=>(s[f.key]??'')!==''||0);fs.forEach(f=>shown.add(f.key));if(!fs.length)return;
+  out+=`<div class=g>${esc(g.title)}</div><div class=c>`+fs.map(f=>{const v=String(s[f.key]);CP.push(v);const n=CP.length-1,rk=a.uid+s.row+f.key,open=R[rk]>Date.now();
+   return`<div class=f><span>${esc(f.label)}</span><span class=v>${f.secret&&!open?'••••••••':esc(v)}</span>${f.secret&&!open?`<button class="ic" onclick="rev('${rk}')">نمایش</button>`:`<button class="ic" onclick="cp(${n})">کپی</button>`}</div>`}).join('')+'</div>'});
+ FL=[];const fl=s.files||{};const ks=Object.keys(fl);
+ if(ks.length){out+='<div class=g>فایل‌ها</div><div class=c>';ks.forEach(k=>fl[k].forEach(f=>{FL.push({a,s,k,f});const n=FL.length-1,img=!EXT[f.e];
+  out+=`<div class=f><span style="flex:1">${esc(KIND[k]||k)}<div class=m>${esc(EXT[f.e]||f.e.toUpperCase())} · ${fsize(f.s)} · ${fdate(f.t)}</div></span><button class="ic a" id=fb${n} onclick="act(getf,${n})">${img?'نمایش':'دانلود'}</button></div>`}));out+='</div>'}
+ return out}
+function rev(k){R[k]=Date.now()+10000;go();setTimeout(()=>{delete R[k];if(V.t=='stu')go()},10100)}
+async function cp(n){try{await navigator.clipboard.writeText(CP[n]);toast('کپی شد',1500)}catch{toast('کپی ممکن نشد',3000)}}
+async function getf(n){const{a,s,k,f}=FL[n],b=$('#fb'+n),lbl=b.textContent;b.disabled=true;
+ try{const raw=await fetchFile(a,s,k,f,(i,c)=>b.textContent=`${i}/${c}`);b.textContent='…';const url=URL.createObjectURL(new Blob([raw],{type:MIME[f.e]||'application/octet-stream'})),dl=()=>{const e=document.createElement('a');e.href=url;e.download=f.n||('file.'+f.e);document.body.appendChild(e);e.click();e.remove()};
+  if(EXT[f.e])dl();else{$('#oi').src=url;$('#os').onclick=dl;ov.style.display='flex'}}
+ finally{b.textContent=lbl;b.disabled=false}}
+function adv(){return ADV.map(a=>`<div class=c onclick="V={t:'list',fa:'${esc(a.uid)}',reset:1};go()"><div class=r><b>${esc(a.name)}</b><span class=chip>${a.students.length.toLocaleString('fa-IR')} فعال${a.archive.length?' · '+a.archive.length.toLocaleString('fa-IR')+' آرشیو':''}</span></div></div>`).join('')||'<div class=empty>معرفی پیدا نشد</div>'}
+const syncAdmin=()=>`<div class=c>مخزن: <span dir=ltr>${esc(S.repo)}</span> (<span dir=ltr>${esc(S.br)}</span>)<br>معرف‌ها: <b>${ADV.length.toLocaleString('fa-IR')}</b> · دانشجوی فعال: <b>${ADV.reduce((n,a)=>n+a.students.length,0).toLocaleString('fa-IR')}</b> · آرشیو: <b>${ADV.reduce((n,a)=>n+a.archive.length,0).toLocaleString('fa-IR')}</b><br>آخرین انتشار روی گیت‌هاب: <b>${INFO.at?INFO.at.toLocaleString('fa-IR'):'نامشخص'}</b>
+${ERR.length?`<div class=neg style="margin-top:8px">خطا در دریافت:<br>${ERR.map(esc).join('<br>')}</div>`:''}
+<div class=row><button class=p onclick="act(reload)">دریافت مجدد از گیت‌هاب</button></div>
+<div class=row><button onclick="if(confirm('اتصال این گوشی پاک شود؟'))kv('del','cfg').then(()=>location.reload())">پاک کردن اتصال از این گوشی</button></div></div>
+<div class=m style="margin:8px 4px">این پنل فقط می‌خواند. تغییر اطلاعات در برنامه‌ی دسکتاپ انجام می‌شود و بعد از «همگام‌سازی» اینجا با «دریافت مجدد» دیده می‌شود. فقط اطلاعات و فایل‌هایی که در دسکتاپ برای انتشار انتخاب شده‌اند اینجا هست.</div>`;
+const REQ_URL='';// لینک دریافت‌کننده‌ی درخواست افزودن دانشجو؛ مثال: https://wa.me/98912xxxxxxx?text=  یا  mailto:you@mail.com?subject=درخواست&body=  (خالی = دکمه نمایش داده نمی‌شود)
+//<portal>
+// حالت معرف: داده‌ی خودش با کلید لینک دعوت (AES-GCM) از همین سایت خوانده می‌شود؛ هیچ توکن و MASTER_KEY لازم نیست
+const PB=async info=>subtle.importKey('raw',await hkdf(b64u(S.key),info),'AES-GCM',false,['decrypt']);
+async function pdec(info,buf){const u=new Uint8Array(buf);try{return new Uint8Array(await subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await PB(info),u.slice(12)))}catch{throw Error('رمزگشایی ممکن نشد (لینک دعوت اشتباه یا باطل‌شده است)')}}
+async function loadPortal(){const r=await fetch(`d/${S.pid}/data.bin`,{cache:'no-store'});if(!r.ok)throw Error(r.status==404?'لینک دعوت معتبر نیست یا باطل شده است':'خطای دریافت '+r.status);
+ const o=JSON.parse(dec.decode(await pdec('data',await r.arrayBuffer())));ADV=[{uid:S.pid,name:o.advisor||'',students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}}];ERR=[];INFO.at=null;MK=true}
+//</portal>
+let INV=[];
+async function openInv(){toast('در حال دریافت…');const r=await fetch('d/keys.enc',{cache:'no-store'});if(!r.ok)throw Error('فایل کلیدها هنوز ساخته نشده؛ ورک‌فلو portal را یک بار اجرا کنید');
+ const o=JSON.parse(dec.decode(await fdec(MK,'portal-keys',new Uint8Array(await r.arrayBuffer()))));INV=Object.values(o.advisors).sort((a,b)=>a.name.localeCompare(b.name,'fa'));V={t:'inv',back:{t:'sync'},title:'لینک‌های دعوت'};go()}
+const inv=()=>`<div class=m style="margin:0 4px 10px">لینک هر معرف را فقط برای خودش بفرستید؛ کلید او داخل لینک است. برای باطل‌کردن، ورک‌فلو portal را با نام یا uid آن معرف در «rotate» اجرا کنید.</div>`+INV.map(a=>{CP.push(location.origin+location.pathname+'#i='+a.pid+'.'+a.key);return`<div class=c><div class=r><b>${esc(a.name||'بدون نام')}</b><button class=ic onclick="cp(${CP.length-1})">کپی لینک</button></div><div class=m dir=ltr>${esc(a.uid)}</div></div>`}).join('')||'<div class=empty>معرفی نیست</div>';
+function reqNew(){open(REQ_URL+encodeURIComponent('درخواست افزودن دانشجوی جدید\nمعرف: '+(ADV[0]?.name||'')+'\nنام و نام خانوادگی:\nشماره دانشجویی:\nموبایل:'))}
+const sync=()=>S.pid?`<div class=c>معرف: <b>${esc(ADV[0].name)}</b><br>دانشجوی فعال: <b>${ADV[0].students.length.toLocaleString('fa-IR')}</b> · آرشیو: <b>${ADV[0].archive.length.toLocaleString('fa-IR')}</b>
+<div class=row><button class=p onclick="act(reload)">دریافت مجدد</button></div>${REQ_URL?`<div class=row><button class=a onclick="reqNew()">درخواست افزودن دانشجوی جدید</button></div>`:''}
+<div class=row><button onclick="if(confirm('اتصال این گوشی پاک شود؟'))kv('del','cfg').then(()=>location.reload())">پاک کردن اتصال از این گوشی</button></div></div>
+<div class=m style="margin:8px 4px">این پنل فقط اطلاعات دانشجوهای شما را نشان می‌دهد و فقط می‌خواند. برای تغییر اطلاعات با مدیر در تماس باشید.</div>`
+ :syncAdmin()+`<div class=row style="margin:0 14px"><button class=a onclick="act(openInv)">لینک‌های دعوت معرف‌ها</button></div>`;
+async function reload(){toast('در حال دریافت…');await(S.pid?loadPortal():loadAll());toast('به‌روز شد ✓');go()}
+async function boot(){try{
+ const inv=location.hash.match(/^#i=([0-9a-f]{12})\.([A-Za-z0-9_-]{43})$/);
+ if(inv){const old=await kv('get','cfg');if(old&&!confirm('این دستگاه قبلاً به یک اتصال دیگر وصل است. با لینک دعوت جایگزین شود؟')){history.replaceState(null,'',location.pathname);return boot()}
+  S={pid:inv[1],key:inv[2]};history.replaceState(null,'',location.pathname);toast('در حال دریافت…');await loadPortal();
+  try{await lockSave();toast('قفل اثر انگشت فعال شد')}catch{toast('قفل اثر انگشت فعال نشد؛ اتصال فقط تا بستن صفحه می‌ماند',6000)}V={t:'list'};return go()}
+ const c=await kv('get','cfg');if(!c){V={t:'setup'};return go()}V={t:'lock'};go();await unlock(c);toast('در حال دریافت…');await(S.pid?loadPortal():loadAll());V={t:'list'};go();toast(ERR.length?'بعضی معرف‌ها دریافت نشد (تنظیمات را ببینید)':'آماده ✓',3000)}catch(e){toast(e.message||String(e),6000)}}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+boot();
+</script></body></html>
