@@ -137,6 +137,23 @@ def welcome_for(uid, pid, key, wl):
     return out
 
 
+def pack_files(src, obj, fuid, key, pid, tag) -> int:
+    """فایل‌های دانشجوهای یک شیء معرف را با کلید خودش دوباره رمز می‌کند و h/c را در obj می‌گذارد."""
+    n = 0
+    for lst in ("students", "archive"):
+        for s in obj.get(lst, []):
+            for kind, entries in (s.get("files") or {}).items():
+                for f in entries:
+                    h = hmac.new(key, f"{tag}{s['row']}:{kind}:{f.get('e')}".encode(), hashlib.sha256).hexdigest()[:32]
+                    try:
+                        write(f"{pid}/f/{h}.bin", seal(key, "file:" + h, download(src, fuid, s["row"], kind, f)))
+                        f["h"], f["c"] = h, 1
+                        n += 1
+                    except requests.HTTPError:
+                        print(f"⚠️ فایل {kind} ردیف {s['row']} در مخزن نیست؛ رد شد.")
+    return n
+
+
 def flag(changed: bool):
     if env("GITHUB_OUTPUT"):
         Path(env("GITHUB_OUTPUT")).open("a").write(f"changed={'true' if changed else 'false'}\n")
@@ -156,9 +173,11 @@ def main() -> int:
         return 0
 
     accounts = pc.decrypt_json(MK, pc.PURPOSE_ACCOUNTS, src.get(pc.accounts_path())).get("accounts", {})
-    names = {}
+    names, ums_of = {}, {}
     for a in accounts.values():
         names.setdefault(a["uid"], a.get("advisor", ""))
+        if a.get("ums_uid"):
+            ums_of.setdefault(a["uid"], a["ums_uid"])
     kf = STATE / "keys.enc"
     keys = pc.decrypt_json(MK, "portal-keys", kf.read_bytes()).get("advisors", {}) if kf.exists() else {}
     for uid, name in names.items():
@@ -177,18 +196,17 @@ def main() -> int:
         except requests.HTTPError:
             print(f"⚠️ فایل معرف «{e['name']}» در مخزن نیست؛ رد شد.")
             continue
-        n = 0
-        for lst in ("students", "archive"):
-            for s in obj.get(lst, []):
-                for kind, entries in (s.get("files") or {}).items():
-                    for f in entries:
-                        h = hmac.new(key, f"{s['row']}:{kind}:{f.get('e')}".encode(), hashlib.sha256).hexdigest()[:32]
-                        try:
-                            write(f"{e['pid']}/f/{h}.bin", seal(key, "file:" + h, download(src, uid, s["row"], kind, f)))
-                            f["h"], f["c"] = h, 1
-                            n += 1
-                        except requests.HTTPError:
-                            print(f"⚠️ فایل {kind} ردیف {s['row']} در مخزن نیست؛ رد شد.")
+        n = pack_files(src, obj, uid, key, e["pid"], "")
+        # دانشجوهای دانشگاه علوم پزشکی (شیء جدا با شناسه‌ی uid.ums) داخل همان data.bin معرف می‌روند
+        ums_uid = ums_of.get(uid)
+        if ums_uid:
+            try:
+                uo = pc.decrypt_json(MK, pc.purpose_for_advisor(ums_uid), src.get(pc.advisor_file_name(MK, ums_uid)))
+                n_u = pack_files(src, uo, ums_uid, key, e["pid"], "ums:")  # پیشوند ums: تا شماره‌ردیف‌ها با اراک قاطی نشود
+                obj["ums"] = {"students": uo.get("students", []), "archive": uo.get("archive", []), "layout": uo.get("layout") or {"groups": []}}
+                print(f"  علوم پزشکی: {len(obj['ums']['students'])} دانشجو، {n_u} فایل")
+            except requests.HTTPError:
+                print(f"⚠️ فایل علوم پزشکیِ معرف «{e['name']}» در مخزن نیست؛ رد شد.")
         w = welcome_for(uid, e["pid"], key, wl)
         if w is not None:
             obj["welcome"] = w

@@ -151,7 +151,9 @@ async function lockSave(){
  await kv('put','cfg',{cred,mode,iv,data});return mode}
 async function unlock(c){const k=await wrapKey(c.mode,c.cred);S=JSON.parse(dec.decode(await subtle.decrypt({name:'AES-GCM',iv:c.iv},k,c.data)))}
 // ---- گیت‌هاب (فقط خواندن)
-let S,MK,ADV=[],ERR=[],INFO={},V={t:'list'},L=[],CP=[],FL=[],R={};
+let S,MK,ADV=[],ERR=[],INFO={},V={t:'list'},L=[],CP=[],FL=[],R={},U='arak';
+// دانشگاه‌ها: هر معرف برای هر دانشگاه یک «شیء» جدا در ADV دارد (uni: arak | ums). U دانشگاه انتخاب‌شده است.
+const UNAME={arak:'دانشگاه اراک',ums:'علوم پزشکی اراک'},uniOf=a=>a.uni||'arak',AD=()=>ADV.filter(a=>uniOf(a)==U),ADA=()=>ADV.filter(a=>uniOf(a)=='arak'),hasUms=()=>ADV.some(a=>a.uni=='ums'),cnt=(u,k)=>ADV.filter(a=>uniOf(a)==u).reduce((n,a)=>n+(a[k]||[]).length,0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function gh(p,raw){const r=await fetch('https://api.github.com/repos/'+S.repo+p,{cache:'no-store',headers:{Authorization:'Bearer '+S.token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});
  if(!r.ok){const e=Error(r.status==401?'توکن نامعتبر یا منقضی است':r.status==404?'پیدا نشد (آدرس مخزن، شاخه یا دسترسی توکن را بررسی کنید)':r.status==403?'دسترسی یا سقف درخواست گیت‌هاب: '+r.status:'خطای گیت‌هاب '+r.status);e.code=r.status;throw e}
@@ -162,11 +164,12 @@ async function loadAll(){
  if(!S.br)S.br=(await gh('')).default_branch;
  MK=b64u(S.mk);if(MK.length!=32)throw Error('کلید اصلی باید یک رشته‌ی base64 با ۳۲ بایت باشد');
  const acc=JSON.parse(dec.decode(await fdec(MK,'accounts',await getBlob('data/accounts.enc')))).accounts||{},seen={},us=[];
- for(const [u,a] of Object.entries(acc))if(a.uid&&!seen[a.uid]){seen[a.uid]=1;us.push({uid:a.uid,name:a.advisor||u})}
+ for(const [u,a] of Object.entries(acc))if(a.uid&&!seen[a.uid]){seen[a.uid]=1;us.push({uid:a.uid,name:a.advisor||u,ums:a.ums_uid||''})}
  ADV=[];ERR=[];let i=0;
  await Promise.all([0,1,2,3].map(async()=>{while(i<us.length){const a=us[i++];toast(`دریافت اطلاعات معرف‌ها… ${i} از ${us.length}`);
-  try{const o=JSON.parse(dec.decode(await fdec(MK,'advisor:'+a.uid,await getBlob(await advPath(MK,a.uid)))));ADV.push({uid:a.uid,name:o.advisor||a.name,students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}})}
-  catch(e){ERR.push(a.name+': '+e.message)}}}));
+  try{const o=JSON.parse(dec.decode(await fdec(MK,'advisor:'+a.uid,await getBlob(await advPath(MK,a.uid)))));ADV.push({uid:a.uid,uni:'arak',name:o.advisor||a.name,students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}})}
+  catch(e){ERR.push(a.name+': '+e.message)}
+  if(a.ums){try{const u=JSON.parse(dec.decode(await fdec(MK,'advisor:'+a.ums,await getBlob(await advPath(MK,a.ums)))));ADV.push({uid:a.ums,adv:a.uid,uni:'ums',name:u.advisor||a.name,students:u.students||[],archive:u.archive||[],layout:u.layout||{groups:[]},alayout:{groups:[]}})}catch(e){ERR.push(a.name+' (علوم پزشکی): '+e.message)}}}}));
  ADV.sort((x,y)=>x.name.localeCompare(y.name,'fa'));
  try{const c=(await gh('/commits/'+encodeURIComponent(S.br))).commit.committer.date;INFO.at=new Date(c)}catch{INFO.at=null}}
 async function fetchFile(a,s,kind,f,prog){
@@ -225,9 +228,9 @@ async function welcome(){
 let tt;function toast(m,ms=3500){const t=$('#t');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',ms)}
 async function act(f,...a){try{await f(...a)}catch(e){toast(e.message||String(e),6000)}}
 function back(){V=V.back||{t:S&&S.pid?'list':'home'};go()}
-function go(){const a=$('#app');document.body.classList.toggle('one',ADV.length<2);const at=document.querySelector('nav [data-t=adv]');if(at)at.style.display=S&&S.pid?'none':'';$('#nav').style.display=MK?'flex':'none';$('#bk').style.display=V.back?'inline':'none';$('#h').textContent=V.title||APP;
- const tb={list:'list',stu:'list',home:'adv',adv:'adv',sync:'sync',inv:'sync',wel:'sync',welset:'sync'}[V.t];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tb));
- if(!MK&&V.t!='setup'&&V.t!='lock')return;CP=[];a.innerHTML=({setup,lock,list,stu,home,adv:home,sync,inv,wel,welset})[V.t]();if(V.t=='list')rows();if(V.t=='stu')phScan();if((V.t!='list'||V.reset)&&!V.keep)scrollTo(0,0);V.reset=0;V.keep=0}
+function go(){if(U=='ums'&&!hasUms())U='arak';const a=$('#app');document.body.classList.toggle('one',AD().length<2);const at=document.querySelector('nav [data-t=adv]');if(at)at.style.display=S&&S.pid?'none':'';$('#nav').style.display=MK?'flex':'none';$('#bk').style.display=V.back?'inline':'none';$('#h').textContent=V.title||APP;
+ const tb={list:'list',stu:'list',uni:'list',home:'adv',adv:'adv',sync:'sync',inv:'sync',wel:'sync',welset:'sync'}[V.t];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tb));
+ if(!MK&&V.t!='setup'&&V.t!='lock')return;CP=[];a.innerHTML=({setup,lock,list,stu,uni,home,adv:home,sync,inv,wel,welset})[V.t]();if(V.t=='list')rows();if(V.t=='stu')phScan();if((V.t!='list'||V.reset)&&!V.keep)scrollTo(0,0);V.reset=0;V.keep=0}
 const setup=()=>`<div class=hero><img src=icon-512.png alt=""><h2>${APP}</h2><div class=m>پنل مرورگر برای دیدن اطلاعات و فایل‌های دانشجوها (فقط خواندن)</div></div><div class=c>
 <label style="margin-top:0">آدرس مخزن گیت‌هاب</label><input id=r dir=ltr placeholder="user/repo" autocapitalize=off autocomplete=off>
 <label>توکن گیت‌هاب (Read-only کافی است)</label><input id=k dir=ltr type=password autocomplete=off>
@@ -236,17 +239,17 @@ const setup=()=>`<div class=hero><img src=icon-512.png alt=""><h2>${APP}</h2><di
 <div class=row><button class=p onclick="act(connect)">اتصال و فعال‌سازی اثر انگشت</button></div></div>`;
 const lock=()=>`<div class=hero style="padding-top:28px"><img src=icon-512.png alt=""><h2>${APP}</h2></div><div class=c style="text-align:center"><p>برای باز کردن، اثر انگشت را تأیید کنید</p><button class=p onclick="boot()">باز کردن با اثر انگشت</button><div class=row><button onclick="if(confirm('اتصال این گوشی پاک شود؟'))kv('del','cfg').then(()=>location.reload())">پاک کردن اتصال</button></div></div>`;
 async function connect(){S={repo:$('#r').value,token:$('#k').value.trim(),mk:$('#m').value.trim()};if(!S.repo||!S.token||!S.mk)throw Error('هر سه فیلد لازم است');
- toast('در حال اتصال…');await loadAll();let m='';try{m=await lockSave();toast('قفل اثر انگشت فعال شد')}catch{toast('قفل اثر انگشت فعال نشد؛ اتصال فقط تا بستن صفحه می‌ماند',6000)}V={t:'home'};go();welcome()}
+ toast('در حال اتصال…');await loadAll();let m='';try{m=await lockSave();toast('قفل اثر انگشت فعال شد')}catch{toast('قفل اثر انگشت فعال نشد؛ اتصال فقط تا بستن صفحه می‌ماند',6000)}V=entry();go();welcome()}
 const all=(a,arch)=>(arch?a.archive:a.students).map(s=>({s,a,arch}));
-function list(){const ar=V.arch?1:0,so=V.so||'new';return`<input id=q type=search placeholder="جستجو: نام، شماره دانشجویی، عنوان، استاد…" value="${esc(V.q)}" oninput="V.q=this.value;rows()">
+function list(){const ar=V.arch?1:0,so=V.so||'new';return uniSeg()+`<input id=q type=search placeholder="جستجو: نام، شماره دانشجویی، عنوان، استاد…" value="${esc(V.q)}" oninput="V.q=this.value;rows()">
 <div class=seg><button class="${ar?'':'on'}" onclick="V.arch=0;V.ff='';V.reset=1;go()">فعال</button><button class="${ar?'on':''}" onclick="V.arch=1;V.ff='';V.reset=1;go()">آرشیو</button></div>
-<select id=fa onchange="V.fa=this.value;V.ff='';V.title=(ADV.find(a=>a.uid==V.fa)||{}).name||'';go()"><option value="">همه‌ی معرف‌ها</option>${ADV.map(a=>`<option value="${esc(a.uid)}" ${V.fa==a.uid?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+<select id=fa onchange="V.fa=this.value;V.ff='';V.title=(ADV.find(a=>a.uid==V.fa)||{}).name||'';go()"><option value="">همه‌ی معرف‌ها</option>${AD().map(a=>`<option value="${esc(a.uid)}" ${V.fa==a.uid?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
 <div class=flt><select id=ff onchange="V.ff=this.value;rows()"></select>
 <select id=fl onchange="V.fl=this.value;rows()"><option value="">فایل: همه</option><option value="has" ${V.fl=='has'?'selected':''}>دارای فایل</option><option value="no" ${V.fl=='no'?'selected':''}>بدون فایل</option></select>
 <select id=so onchange="V.so=this.value;rows()"><option value="new" ${so=='new'?'selected':''}>جدیدترین اول</option><option value="old" ${so=='old'?'selected':''}>قدیمی‌ترین اول</option><option value="name" ${so=='name'?'selected':''}>بر اساس نام</option></select></div>
 <div class=m id=cnt style="margin:10px 2px"></div><div id=l></div>`}
 function rows(){const q=norm(V.q||'').trim(),nfiles=s=>Object.values(s.files||{}).reduce((n,v)=>n+v.length,0);let B=[];
- ADV.filter(a=>!V.fa||a.uid==V.fa).forEach(a=>B.push(...all(a,V.arch)));B.forEach((x,i)=>x.i0=i);
+ AD().filter(a=>!V.fa||a.uid==V.fa).forEach(a=>B.push(...all(a,V.arch)));B.forEach((x,i)=>x.i0=i);
  const fs=[...new Set(B.map(x=>String(x.s.field_of_study||'').trim()).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'fa'));
  if(V.ff&&!fs.includes(V.ff))V.ff='';
  const ff=$('#ff');ff.innerHTML='<option value="">همه‌ی رشته‌ها</option>'+fs.map(f=>`<option value="${esc(f)}" ${V.ff==f?'selected':''}>${esc(f)}</option>`).join('');ff.style.display=fs.length>1?'':'none';
@@ -278,10 +281,16 @@ async function getf(n){const{a,s,k,f}=FL[n],b=$('#fb'+n),lbl=b.textContent;b.dis
  try{const raw=await fetchFile(a,s,k,f,(i,c)=>b.textContent=`${i}/${c}`);b.textContent='…';const url=URL.createObjectURL(new Blob([raw],{type:MIME[f.e]||'application/octet-stream'})),dl=()=>{const e=document.createElement('a');e.href=url;e.download=f.n||('file.'+f.e);document.body.appendChild(e);e.click();e.remove()};
   if(EXT[f.e])dl();else{$('#oi').src=url;$('#os').onclick=dl;ov.style.display='flex'}}
  finally{b.textContent=lbl;b.disabled=false}}
-function adv(){return ADV.map((a,i)=>`<div class=c onclick="pick(${i})"><div class=r><b>${esc(a.name)}</b><span class=chip>${a.students.length.toLocaleString('fa-IR')} فعال${a.archive.length?' · '+a.archive.length.toLocaleString('fa-IR')+' آرشیو':''}</span></div></div>`).join('')||'<div class=empty>معرفی پیدا نشد</div>'}
-const home=()=>`<div class="home${V.open?' open':''}">${V.open?'':'<img src=icon-512.png alt="">'}<button class="p big" onclick="V.open=!V.open;go()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>معرف‌ها</button>${V.open?`<div class=hl>${adv()}</div>`:''}</div>`;
-function pick(i){const a=ADV[i];V={t:'list',fa:a.uid,back:{t:'home',open:1},title:a.name,reset:1};go()}
-const syncAdmin=()=>`<div class=c>مخزن: <span dir=ltr>${esc(S.repo)}</span> (<span dir=ltr>${esc(S.br)}</span>)<br>معرف‌ها: <b>${ADV.length.toLocaleString('fa-IR')}</b> · دانشجوی فعال: <b>${ADV.reduce((n,a)=>n+a.students.length,0).toLocaleString('fa-IR')}</b> · آرشیو: <b>${ADV.reduce((n,a)=>n+a.archive.length,0).toLocaleString('fa-IR')}</b><br>آخرین انتشار روی گیت‌هاب: <b>${INFO.at?INFO.at.toLocaleString('fa-IR'):'نامشخص'}</b>
+function adv(){return AD().map(a=>`<div class=c onclick="pick('${esc(a.uid)}')"><div class=r><b>${esc(a.name)}</b><span class=chip>${a.students.length.toLocaleString('fa-IR')} فعال${a.archive.length?' · '+a.archive.length.toLocaleString('fa-IR')+' آرشیو':''}</span></div></div>`).join('')||'<div class=empty>معرفی پیدا نشد</div>'}
+const home=()=>uniSeg()+`<div class="home${V.open?' open':''}">${V.open?'':'<img src=icon-512.png alt="">'}<button class="p big" onclick="V.open=!V.open;go()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>معرف‌ها</button>${V.open?`<div class=hl>${adv()}</div>`:''}</div>`;
+function pick(uid){const a=ADV.find(x=>x.uid==uid);V={t:'list',fa:a.uid,back:{t:'home',open:1,title:hasUms()?UNAME[U]:''},title:a.name,reset:1};go()}
+// ---- انتخاب دانشگاه (فقط وقتی دانشجوی علوم پزشکی وجود دارد)
+const entry=()=>{U='arak';return hasUms()?{t:'uni'}:S&&S.pid?{t:'list'}:{t:'home'}};
+const uniSeg=()=>hasUms()?`<div class=seg>${['arak','ums'].map(u=>`<button class="${U==u?'on':''}" onclick="setU('${u}')">${UNAME[u]}</button>`).join('')}</div>`:'';
+function setU(u){U=u;V.fa='';V.ff='';V.arch=0;V.reset=1;if(V.back&&V.back.t=='uni'||V.t=='home')V.title=UNAME[u];else V.title='';go()}
+function pickU(u){U=u;V=S&&S.pid?{t:'list',back:{t:'uni'},title:UNAME[u],reset:1}:{t:'home',open:1,back:{t:'uni'},title:UNAME[u]};go()}
+const uni=()=>`<div class=home><img src=icon-512.png alt=""><div class=m style="font-size:17px">دانشگاه را انتخاب کنید</div>${['arak','ums'].map(u=>`<button class="${u=='arak'?'p':'a'} big" style="font-size:19px" onclick="pickU('${u}')">${UNAME[u]} (${cnt(u,'students').toLocaleString('fa-IR')})</button>`).join('')}</div>`;
+const syncAdmin=()=>`<div class=c>مخزن: <span dir=ltr>${esc(S.repo)}</span> (<span dir=ltr>${esc(S.br)}</span>)<br>معرف‌ها: <b>${ADA().length.toLocaleString('fa-IR')}</b> · دانشجوی فعال: <b>${cnt('arak','students').toLocaleString('fa-IR')}</b> · آرشیو: <b>${cnt('arak','archive').toLocaleString('fa-IR')}</b>${hasUms()?`<br>علوم پزشکی: <b>${cnt('ums','students').toLocaleString('fa-IR')}</b> دانشجو`:''}<br>آخرین انتشار روی گیت‌هاب: <b>${INFO.at?INFO.at.toLocaleString('fa-IR'):'نامشخص'}</b>
 ${ERR.length?`<div class=neg style="margin-top:8px">خطا در دریافت:<br>${ERR.map(esc).join('<br>')}</div>`:''}
 <div class=row><button class=p onclick="act(reload)">دریافت مجدد از گیت‌هاب</button></div>
 <div class=row><button onclick="if(confirm('اتصال این گوشی پاک شود؟'))kv('del','cfg').then(()=>location.reload())">پاک کردن اتصال از این گوشی</button></div></div>
@@ -292,7 +301,7 @@ const REQ_URL='';// لینک دریافت‌کننده‌ی درخواست اف�
 const PB=async info=>subtle.importKey('raw',await hkdf(b64u(S.key),info),'AES-GCM',false,['decrypt']);
 async function pdec(info,buf){const u=new Uint8Array(buf);try{return new Uint8Array(await subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await PB(info),u.slice(12)))}catch{throw Error('رمزگشایی ممکن نشد (لینک دعوت اشتباه یا باطل‌شده است)')}}
 async function loadPortal(){const r=await fetch(`d/${S.pid}/data.bin`,{cache:'no-store'});if(!r.ok)throw Error(r.status==404?'لینک دعوت معتبر نیست یا باطل شده است':'خطای دریافت '+r.status);
- const o=JSON.parse(dec.decode(await pdec('data',await r.arrayBuffer())));WM=o.welcome;ADV=[{uid:S.pid,name:o.advisor||'',students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}}];ERR=[];INFO.at=null;MK=true}
+ const o=JSON.parse(dec.decode(await pdec('data',await r.arrayBuffer())));WM=o.welcome;ADV=[{uid:S.pid,uni:'arak',name:o.advisor||'',students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}}];if(o.ums)ADV.push({uid:S.pid+'.ums',adv:S.pid,uni:'ums',name:o.advisor||'',students:o.ums.students||[],archive:o.ums.archive||[],layout:o.ums.layout||{groups:[]},alayout:{groups:[]}});ERR=[];INFO.at=null;MK=true}
 //</portal>
 // ===== مدیریت پیام‌های خوشامد (فقط مدیر) =====
 // پیام‌ها با MASTER_KEY رمز می‌شوند و در مخزن همین پنل (پوشه‌ی welcome/) ذخیره می‌شوند؛ ورک‌فلو portal آن‌ها را برای هر معرف بازرمز و منتشر می‌کند.
@@ -321,7 +330,7 @@ const wset=(i,k,v)=>{W.msgs[i][k]=v;wd(i);wgo()};
 const wadd=()=>{const m=wnew();m.text='';m.mode='manual';W.msgs.push(m);W.dirty=1;wgo()};
 const wrm=i=>{if(confirm('این پیام حذف شود؟')){W.msgs.splice(i,1);W.dirty=1;wgo()}};
 const wdel=i=>{W.msgs[i].img='';wd(i);wgo()};
-const wto=(i,j,on)=>{const m=W.msgs[i],u=ADV[j].uid;m.to=(Array.isArray(m.to)?m.to:[]).filter(x=>x!=u);if(on)m.to.push(u);wd(i)};
+const wto=(i,j,on)=>{const m=W.msgs[i],u=ADA()[j].uid;m.to=(Array.isArray(m.to)?m.to:[]).filter(x=>x!=u);if(on)m.to.push(u);wd(i)};
 const wprev=i=>{const m=W.msgs[i],im=m.img&&W.imgs[m.img];showMsg({...m,img:im?im.url:''},'نام معرف')};
 async function wpick(i,inp){const f=inp.files[0];inp.value='';if(!f)return;let im;try{im=await createImageBitmap(f)}catch{throw Error('این فرمت عکس پشتیبانی نمی‌شود (JPG یا PNG بفرستید)')}
  let k=Math.min(1,1280/Math.max(im.width,im.height)),q=.82,blob,u;
@@ -349,7 +358,7 @@ const wcard=(m,i)=>{const im=m.img&&W.imgs[m.img],to=Array.isArray(m.to);
 ${m.mode=='manual'?'':`<label>مدت نمایش (ثانیه)</label><input type=number min=1 max=60 inputmode=numeric value="${+m.secs||4}" oninput="W.msgs[${i}].secs=Math.min(60,Math.max(1,+this.value||4));wd(${i})">`}
 <label>دفعات نمایش</label><div class=seg><button class="${m.show=='once'?'':'on'}" onclick="wset(${i},'show','always')">هر بار ورود</button><button class="${m.show=='once'?'on':''}" onclick="wset(${i},'show','once')">فقط یک‌بار</button></div>
 <label>مخاطب</label><div class=seg><button class="${to?'':'on'}" onclick="wset(${i},'to','all')">همه‌ی معرف‌ها</button><button class="${to?'on':''}" onclick="wset(${i},'to',[])">انتخاب معرف‌ها</button></div>
-${to?ADV.map((a,j)=>`<label class=ck><input type=checkbox ${m.to.includes(a.uid)?'checked':''} onchange="wto(${i},${j},this.checked)"><span>${esc(a.name)}</span></label>`).join(''):''}
+${to?ADA().map((a,j)=>`<label class=ck><input type=checkbox ${m.to.includes(a.uid)?'checked':''} onchange="wto(${i},${j},this.checked)"><span>${esc(a.name)}</span></label>`).join(''):''}
 <div class=row><button onclick="wprev(${i})">پیش‌نمایش</button><button class=dng onclick="wrm(${i})">حذف پیام</button></div></div>`};
 const wel=()=>`<div class=m style="margin:0 4px 10px">پیام‌های فعال هنگام ورود معرف‌ها نمایش داده می‌شوند (به ترتیب لیست). «فقط یک‌بار» یعنی هر دستگاه تا وقتی پیام را عوض نکرده‌اید فقط یک بار می‌بیند. اگر هیچ پیام فعالی نباشد، چیزی نشان داده نمی‌شود.</div>
 ${W.msgs.map(wcard).join('')||'<div class=empty>پیامی نیست</div>'}
@@ -376,7 +385,7 @@ async function openInv(){toast('در حال دریافت…');const r=await fetc
  const o=JSON.parse(dec.decode(await fdec(MK,'portal-keys',new Uint8Array(await r.arrayBuffer()))));INV=Object.values(o.advisors).sort((a,b)=>a.name.localeCompare(b.name,'fa'));V={t:'inv',back:{t:'sync'},title:'لینک‌های دعوت'};go()}
 const inv=()=>`<div class=m style="margin:0 4px 10px">لینک هر معرف را فقط برای خودش بفرستید؛ کلید او داخل لینک است. برای باطل‌کردن، ورک‌فلو portal را با نام یا uid آن معرف در «rotate» اجرا کنید.</div>`+INV.map(a=>{CP.push(location.origin+location.pathname+'#i='+a.pid+'.'+a.key);return`<div class=c><div class=r><b>${esc(a.name||'بدون نام')}</b><button class=ic onclick="cp(${CP.length-1})">کپی لینک</button></div><div class=m dir=ltr>${esc(a.uid)}</div></div>`}).join('')||'<div class=empty>معرفی نیست</div>';
 function reqNew(){open(REQ_URL+encodeURIComponent('درخواست افزودن دانشجوی جدید\nمعرف: '+(ADV[0]?.name||'')+'\nنام و نام خانوادگی:\nشماره دانشجویی:\nموبایل:'))}
-const sync=()=>S.pid?`<div class=c>معرف: <b>${esc(ADV[0].name)}</b><br>دانشجوی فعال: <b>${ADV[0].students.length.toLocaleString('fa-IR')}</b> · آرشیو: <b>${ADV[0].archive.length.toLocaleString('fa-IR')}</b>
+const sync=()=>S.pid?`<div class=c>معرف: <b>${esc(ADV[0].name)}</b><br>دانشجوی فعال: <b>${cnt('arak','students').toLocaleString('fa-IR')}</b> · آرشیو: <b>${cnt('arak','archive').toLocaleString('fa-IR')}</b>${hasUms()?`<br>علوم پزشکی: <b>${cnt('ums','students').toLocaleString('fa-IR')}</b> دانشجو`:''}
 <div class=row><button class=p onclick="act(reload)">دریافت مجدد</button></div>${REQ_URL?`<div class=row><button class=a onclick="reqNew()">درخواست افزودن دانشجوی جدید</button></div>`:''}
 <div class=row><button onclick="if(confirm('اتصال این گوشی پاک شود؟'))kv('del','cfg').then(()=>location.reload())">پاک کردن اتصال از این گوشی</button></div></div>
 <div class=m style="margin:8px 4px">این پنل فقط اطلاعات دانشجوهای شما را نشان می‌دهد و فقط می‌خواند. برای تغییر اطلاعات با مدیر در تماس باشید.</div>`
@@ -386,8 +395,8 @@ async function boot(){try{
  const inv=location.hash.match(/^#i=([0-9a-f]{12})\.([A-Za-z0-9_-]{43})$/);
  if(inv){const old=await kv('get','cfg');if(old&&!confirm('این دستگاه قبلاً به یک اتصال دیگر وصل است. با لینک دعوت جایگزین شود؟')){history.replaceState(null,'',location.pathname);return boot()}
   S={pid:inv[1],key:inv[2]};history.replaceState(null,'',location.pathname);toast('در حال دریافت…');await loadPortal();
-  try{await lockSave();toast('قفل اثر انگشت فعال شد')}catch{toast('قفل اثر انگشت فعال نشد؛ اتصال فقط تا بستن صفحه می‌ماند',6000)}V={t:'list'};go();welcome();return}
- const c=await kv('get','cfg');if(!c){V={t:'setup'};return go()}V={t:'lock'};go();await unlock(c);toast('در حال دریافت…');await(S.pid?loadPortal():loadAll());V=S.pid?{t:'list'}:{t:'home'};go();if(ERR.length)toast('بعضی معرف‌ها دریافت نشد (تنظیمات را ببینید)',4000);else $('#t').style.display='none';welcome()}catch(e){toast(e.message||String(e),6000)}}
+  try{await lockSave();toast('قفل اثر انگشت فعال شد')}catch{toast('قفل اثر انگشت فعال نشد؛ اتصال فقط تا بستن صفحه می‌ماند',6000)}V=entry();go();welcome();return}
+ const c=await kv('get','cfg');if(!c){V={t:'setup'};return go()}V={t:'lock'};go();await unlock(c);toast('در حال دریافت…');await(S.pid?loadPortal():loadAll());V=entry();go();if(ERR.length)toast('بعضی معرف‌ها دریافت نشد (تنظیمات را ببینید)',4000);else $('#t').style.display='none';welcome()}catch(e){toast(e.message||String(e),6000)}}
 // ===== فقط PWA =====
 const isApp=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
 const FLAG='pwa_installed';
