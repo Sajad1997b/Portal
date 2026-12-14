@@ -72,6 +72,15 @@ button.big{width:min(100%,320px);min-height:76px;font-size:21px;border-radius:28
 button.big svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .flt{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .flt select{flex:1 1 140px;width:auto;min-height:44px;font-size:14px;padding:8px 12px}
+
+#gt{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));overflow:auto}
+#gt .box{width:100%;max-width:420px;text-align:center;border-radius:28px;padding:26px 20px;background:linear-gradient(135deg,var(--g1),var(--g2));-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--bd);box-shadow:0 10px 30px var(--sh),inset 0 1.5px 0 var(--hi)}
+#gt img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 4px 10px var(--sh))}
+#gt h2{margin:10px 0 6px;font-size:20px}#gt p{margin:6px 0;color:var(--mut);font-size:15px}
+#gt ol{text-align:right;margin:12px 0;padding:0 20px;font-size:15px}#gt li{margin:6px 0}
+#gt button{font:inherit;border:0;border-radius:16px;padding:12px 18px;margin:6px 4px 0;color:#fff;background:var(--ac);cursor:pointer}
+#gt button.s{background:var(--field);color:var(--tx);border:1px solid var(--bd)}
+#gt .lk{background:none;color:var(--mut);font-size:13px;text-decoration:underline;border:0}
 </style></head><body>
 <header><img src="icon-192.png" alt=""><b id="h">پـایـان‌یــار</b><span id="bk" onclick="back()">→ بازگشت</span>
 <button id="th" onclick="toggleTheme()" aria-label="تغییر تم روز و شب" title="تم روز / شب"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></header>
@@ -82,6 +91,7 @@ button.big svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width
 <button data-t="adv" onclick="V={t:'home'};go()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>معرف‌ها</button>
 <button data-t="sync" onclick="V={t:'sync'};go()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4M4 5v3h3M4 13a8 8 0 0 0 14 4M20 19v-3h-3"/></svg>تنظیمات</button>
 </nav>
+<div id="gt" role="dialog" aria-modal="true"></div>
 <script>
 const $=s=>document.querySelector(s),enc=new TextEncoder,dec=new TextDecoder,subtle=crypto.subtle,ov=$('#ov');
 const APP='پـایـان‌یــار';
@@ -261,6 +271,25 @@ async function boot(){try{
   S={pid:inv[1],key:inv[2]};history.replaceState(null,'',location.pathname);toast('در حال دریافت…');await loadPortal();
   try{await lockSave();toast('قفل اثر انگشت فعال شد')}catch{toast('قفل اثر انگشت فعال نشد؛ اتصال فقط تا بستن صفحه می‌ماند',6000)}V={t:'list'};go();welcome();return}
  const c=await kv('get','cfg');if(!c){V={t:'setup'};return go()}V={t:'lock'};go();await unlock(c);toast('در حال دریافت…');await(S.pid?loadPortal():loadAll());V=S.pid?{t:'list'}:{t:'home'};go();if(ERR.length)toast('بعضی معرف‌ها دریافت نشد (تنظیمات را ببینید)',4000);else $('#t').style.display='none';welcome()}catch(e){toast(e.message||String(e),6000)}}
+// ===== فقط PWA =====
+const isApp=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
+const FLAG='pwa_installed';
+const getF=()=>{try{return localStorage.getItem(FLAG)==='1'}catch{return false}},setF=v=>{try{v?localStorage.setItem(FLAG,'1'):localStorage.removeItem(FLAG)}catch{}};
+let DIP=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();DIP=e;if(!isApp())gateShow()});
+addEventListener('appinstalled',()=>{setF(1);DIP=null;if(!isApp())gateShow()});
+// لینک دعوت را به برنامه‌ی نصب‌شده منتقل می‌کنیم (start_url با همان #i=...)
+if(!isApp()&&/^#i=/.test(location.hash)){try{const b=location.origin+location.pathname.replace(/[^\/]*$/,'');const m={id:b,name:'پایان‌یار',short_name:'پایان‌یار',lang:'fa',dir:'rtl',start_url:b+location.hash,scope:b,display:'standalone',background_color:'#E7ECF8',theme_color:'#E7ECF8',icons:[{src:b+'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:b+'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'}]};
+ document.querySelector('link[rel=manifest]').href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}))}catch{}}
+function gateShow(){const g=$('#gt');if(!g)return;g.style.display='flex';document.body.style.overflow='hidden';const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const ic='<img src="icon-192.png" alt="">';
+ if(getF()){g.innerHTML=`<div class="box">${ic}<h2>برنامه نصب شده است</h2><p>برای استفاده، <b>برنامه‌ی «پایان‌یار» را از صفحه‌ی اصلی گوشی (یا لیست برنامه‌ها) باز کنید.</b></p><p>این صفحه فقط برای نصب است و داخل مرورگر اجرا نمی‌شود.</p><button class="lk" onclick="setF(0);gateShow()">برنامه را نصب نکرده‌ام / حذف شده</button></div>`;return}
+ let body;
+ if(DIP)body=`<p>برای استفاده، ابتدا برنامه را نصب کنید.</p><button onclick="doInstall()">نصب برنامه</button>`;
+ else if(ios)body=`<p>برای استفاده، ابتدا برنامه را به صفحه‌ی اصلی اضافه کنید:</p><ol><li>در Safari دکمه‌ی <b>اشتراک‌گذاری</b> (مربع با فلش رو به بالا) را بزنید.</li><li><b>Add to Home Screen</b> (افزودن به صفحه‌ی آغازین) را انتخاب کنید.</li><li>بعد <b>Add</b> را بزنید و برنامه را از صفحه‌ی اصلی باز کنید.</li></ol><button onclick="setF(1);gateShow()">نصب کردم</button>`;
+ else body=`<p>برای استفاده، ابتدا برنامه را نصب کنید:</p><ol><li>منوی مرورگر (⋮) را باز کنید.</li><li><b>Install app</b> یا <b>افزودن به صفحه‌ی اصلی</b> را بزنید.</li><li>برنامه را از صفحه‌ی اصلی باز کنید.</li></ol><p style="font-size:13px">اگر گزینه‌ای نمی‌بینید، از Chrome یا Safari استفاده کنید.</p><button onclick="setF(1);gateShow()">نصب کردم</button>`;
+ g.innerHTML=`<div class="box">${ic}<h2>نصب پایان‌یار</h2>${body}</div>`}
+async function doInstall(){if(!DIP)return;DIP.prompt();try{const r=await DIP.userChoice;if(r.outcome==='accepted'){setF(1);DIP=null}}catch{}gateShow()}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-boot();
+if(isApp())boot();else gateShow();
 </script></body></html>

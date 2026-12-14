@@ -9,7 +9,7 @@
 ## راه‌اندازی (یک بار)
 1. یک مخزن **Public** جدید بسازید (فقط کد و داده‌ی رمزشده در آن است) و همه‌ی فایل‌های این پوشه را روی `main` بگذارید.
 2. Settings ← Pages ← Source: **GitHub Actions**.
-3. Settings ← Secrets and variables ← Actions، این Secretها: `MASTER_KEY` و `DATA_REPO_TOKEN` (توکن فقط‌خواندنی مخزن داده). اختیاری: `DATA_REPO` (پیش‌فرض: `Sajad1997b/MyFreeHostForStudents`).
+3. Settings ← Secrets and variables ← Actions، این Secretها: `MASTER_KEY` و `DATA_REPO_TOKEN` (توکن فقط‌خواندنی مخزن داده). اختیاری: `DATA_REPO` (پیش‌فرض: `Sajad1997b/My******eHos***s`).
 4. Actions ← portal ← Run workflow. بعد از موفقیت، آدرس سایت در خلاصه‌ی اجرا هست.
 5. سایت را باز کنید، با مخزن داده + توکن + MASTER_KEY وارد شوید (حالت مدیر) و لینک‌ها را از «لینک‌های دعوت معرف‌ها» برای هر معرف بفرستید.
 6. (اختیاری) در `web/index.html` مقدار `REQ_URL` را برای دکمه‌ی «درخواست افزودن دانشجو» پر کنید (واتساپ یا ایمیل شما).
