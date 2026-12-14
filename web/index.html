@@ -278,8 +278,8 @@ function rows(){const q=norm(V.q||'').trim(),nfiles=s=>Object.values(s.files||{}
  else if(V.so=='old')L.sort((x,y)=>rw(x)-rw(y)||x.i0-y.i0);
  else L.sort((x,y)=>rw(y)-rw(x)||y.i0-x.i0); // پیش‌فرض: آخرین ثبت‌شده اول
  $('#cnt').textContent=L.length.toLocaleString('fa-IR')+' دانشجو';
- $('#l').innerHTML=L.slice(0,300).map((x,i)=>{const s=x.s,nf=Object.values(s.files||{}).reduce((n,v)=>n+v.length,0);return`<div class=c onclick="V={t:'stu',i:${i},back:{...V,reset:0},title:'مشخصات دانشجو'};go()"><div class=sb><div class=tx><div class="r top"><div class=nm><b>${esc(s.name_fa||s.name_en||'بدون نام')}</b>${stHtml(s.current_status)}</div><b class=sn dir=ltr>${esc(s.student_no)}</b></div>
- <div style="margin-top:6px">${s.field_of_study?`<span class=chip>${esc(s.field_of_study)}</span>`:''}${nf?`<span class=chip>📎 ${nf}</span>`:''}</div></div>${phHtml(x,i)}</div></div>`}).join('')||'<div class=empty>موردی پیدا نشد</div>';
+ $('#l').innerHTML=L.slice(0,300).map((x,i)=>{const s=x.s,nf=Object.values(s.files||{}).reduce((n,v)=>n+v.length,0);return`<div class=c onclick="V={t:'stu',i:${i},back:{...V,reset:0},title:'مشخصات دانشجو'};go()"><div class="r top"><div class=nm><b>${esc(s.name_fa||s.name_en||'بدون نام')}</b>${stHtml(s.current_status)}</div><b class=sn dir=ltr>${esc(s.student_no)}</b></div>
+ <div class=sb><div class=tx><div style="margin-top:6px">${s.field_of_study?`<span class=chip>${esc(s.field_of_study)}</span>`:''}${nf?`<span class=chip>📎 ${nf}</span>`:''}</div></div>${phHtml(x,i)}</div></div>`}).join('')||'<div class=empty>موردی پیدا نشد</div>';
  if(L.length>300)$('#l').insertAdjacentHTML('beforeend','<div class=empty>۳۰۰ مورد اول نمایش داده شد؛ جستجو را دقیق‌تر کنید</div>')
  phScan()}
 function stu(){const x=L[V.i];if(!x)return'<div class=empty>پیدا نشد</div>';const{s,a,arch}=x,lay=(arch?a.alayout:a.layout).groups||[];let out=(phHtml(x,V.i,1)?`<div class=pd>${phHtml(x,V.i,1)}</div>`:'')+`<div class=c style="text-align:center"><b class=pn>${esc(s.name_fa||s.name_en)}</b>${arch?'<div class=m>آرشیو</div>':''}</div>`;
