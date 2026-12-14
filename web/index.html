@@ -48,13 +48,21 @@ nav .on{color:var(--ac);background:rgba(63,107,255,.15);box-shadow:inset 0 1px 0
 #ov img{max-width:100%;max-height:70vh;border-radius:20px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.5)}#ov button{width:auto;padding:0 28px}
 .pos{color:#1b9e55}.neg{color:#d93a3a}
 .one #fa{display:none}
+.home{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:calc(100vh - 250px)}
+.home.open{justify-content:flex-start;min-height:0;padding-top:6px}
+.home img{width:92px;height:92px;border-radius:26px;box-shadow:0 14px 34px var(--sh),0 0 0 1px var(--bd)}
+.home .hl{width:100%}
+button.big{width:min(100%,320px);min-height:76px;font-size:21px;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:10px}
+button.big svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.flt{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.flt select{flex:1 1 140px;width:auto;min-height:44px;font-size:14px;padding:8px 12px}
 </style></head><body>
 <header><img src="icon-192.png" alt=""><b id="h">مدیریت دانشجوها</b><span id="bk" onclick="back()">→ بازگشت</span></header>
 <div id="t"></div><main id="app"></main>
 <div id="ov"><img id="oi" alt=""><div class="row"><button class="a" id="os">ذخیره</button><button onclick="ov.style.display='none'">بستن</button></div></div>
 <nav id="nav" style="display:none">
 <button data-t="list" onclick="V={t:'list'};go()"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5.5a3 3 0 0 1 0 5.5M18 14.5c2 .7 3 2.6 3 5.5"/></svg>دانشجوها</button>
-<button data-t="adv" onclick="V={t:'adv'};go()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>معرف‌ها</button>
+<button data-t="adv" onclick="V={t:'home'};go()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>معرف‌ها</button>
 <button data-t="sync" onclick="V={t:'sync'};go()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4M4 5v3h3M4 13a8 8 0 0 0 14 4M20 19v-3h-3"/></svg>تنظیمات</button>
 </nav>
 <script>
@@ -125,10 +133,10 @@ const fsize=n=>n>1048576?(n/1048576).toFixed(1)+' مگابایت':Math.max(1,Mat
 const fdate=t=>t?new Date(t*1000).toLocaleDateString('fa-IR'):'';
 let tt;function toast(m,ms=3500){const t=$('#t');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',ms)}
 async function act(f,...a){try{await f(...a)}catch(e){toast(e.message||String(e),6000)}}
-function back(){V=V.back||{t:'list'};go()}
+function back(){V=V.back||{t:S&&S.pid?'list':'home'};go()}
 function go(){const a=$('#app');document.body.classList.toggle('one',ADV.length<2);const at=document.querySelector('nav [data-t=adv]');if(at)at.style.display=S&&S.pid?'none':'';$('#nav').style.display=MK?'flex':'none';$('#bk').style.display=V.back?'inline':'none';$('#h').textContent=V.title||'مدیریت دانشجوها';
- const tb={list:'list',stu:'list',adv:'adv',sync:'sync',inv:'sync'}[V.t];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tb));
- if(!MK&&V.t!='setup'&&V.t!='lock')return;CP=[];a.innerHTML=({setup,lock,list,stu,adv,sync,inv})[V.t]();if(V.t=='list')rows();if(V.t!='list'||V.reset)scrollTo(0,0);V.reset=0}
+ const tb={list:'list',stu:'list',home:'adv',adv:'adv',sync:'sync',inv:'sync'}[V.t];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tb));
+ if(!MK&&V.t!='setup'&&V.t!='lock')return;CP=[];a.innerHTML=({setup,lock,list,stu,home,adv:home,sync,inv})[V.t]();if(V.t=='list')rows();if(V.t!='list'||V.reset)scrollTo(0,0);V.reset=0}
 const setup=()=>`<div class=hero><img src=icon-192.png alt=""><h2>مدیریت دانشجوها</h2><div class=m>پنل مرورگر برای دیدن اطلاعات و فایل‌های دانشجوها (فقط خواندن)</div></div><div class=c>
 <label style="margin-top:0">آدرس مخزن گیت‌هاب</label><input id=r dir=ltr placeholder="user/repo" autocapitalize=off autocomplete=off>
 <label>توکن گیت‌هاب (Read-only کافی است)</label><input id=k dir=ltr type=password autocomplete=off>
@@ -137,15 +145,28 @@ const setup=()=>`<div class=hero><img src=icon-192.png alt=""><h2>مدیریت �
 <div class=row><button class=p onclick="act(connect)">اتصال و فعال‌سازی اثر انگشت</button></div></div>`;
 const lock=()=>`<div class=hero style="padding-top:28px"><img src=icon-192.png alt=""><h2>مدیریت دانشجوها</h2></div><div class=c style="text-align:center"><p>برای باز کردن، اثر انگشت را تأیید کنید</p><button class=p onclick="boot()">باز کردن با اثر انگشت</button><div class=row><button onclick="if(confirm('اتصال این گوشی پاک شود؟'))kv('del','cfg').then(()=>location.reload())">پاک کردن اتصال</button></div></div>`;
 async function connect(){S={repo:$('#r').value,token:$('#k').value.trim(),mk:$('#m').value.trim()};if(!S.repo||!S.token||!S.mk)throw Error('هر سه فیلد لازم است');
- toast('در حال اتصال…');await loadAll();let m='';try{m=await lockSave();toast('قفل اثر انگشت فعال شد')}catch{toast('قفل اثر انگشت فعال نشد؛ اتصال فقط تا بستن صفحه می‌ماند',6000)}V={t:'list'};go()}
+ toast('در حال اتصال…');await loadAll();let m='';try{m=await lockSave();toast('قفل اثر انگشت فعال شد')}catch{toast('قفل اثر انگشت فعال نشد؛ اتصال فقط تا بستن صفحه می‌ماند',6000)}V={t:'home'};go()}
 const all=(a,arch)=>(arch?a.archive:a.students).map(s=>({s,a,arch}));
-function list(){const ar=V.arch?1:0;return`<input id=q type=search placeholder="جستجو: نام، شماره دانشجویی، عنوان، استاد…" value="${esc(V.q)}" oninput="V.q=this.value;rows()">
-<div class=seg><button class="${ar?'':'on'}" onclick="V.arch=0;V.reset=1;go()">فعال</button><button class="${ar?'on':''}" onclick="V.arch=1;V.reset=1;go()">آرشیو</button></div>
-<select id=fa onchange="V.fa=this.value;rows()"><option value="">همه‌ی معرف‌ها</option>${ADV.map(a=>`<option value="${esc(a.uid)}" ${V.fa==a.uid?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+function list(){const ar=V.arch?1:0,so=V.so||'new';return`<input id=q type=search placeholder="جستجو: نام، شماره دانشجویی، عنوان، استاد…" value="${esc(V.q)}" oninput="V.q=this.value;rows()">
+<div class=seg><button class="${ar?'':'on'}" onclick="V.arch=0;V.ff='';V.reset=1;go()">فعال</button><button class="${ar?'on':''}" onclick="V.arch=1;V.ff='';V.reset=1;go()">آرشیو</button></div>
+<select id=fa onchange="V.fa=this.value;V.ff='';V.title=(ADV.find(a=>a.uid==V.fa)||{}).name||'';go()"><option value="">همه‌ی معرف‌ها</option>${ADV.map(a=>`<option value="${esc(a.uid)}" ${V.fa==a.uid?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+<div class=flt><select id=ff onchange="V.ff=this.value;rows()"></select>
+<select id=fl onchange="V.fl=this.value;rows()"><option value="">فایل: همه</option><option value="has" ${V.fl=='has'?'selected':''}>دارای فایل</option><option value="no" ${V.fl=='no'?'selected':''}>بدون فایل</option></select>
+<select id=so onchange="V.so=this.value;rows()"><option value="new" ${so=='new'?'selected':''}>جدیدترین اول</option><option value="old" ${so=='old'?'selected':''}>قدیمی‌ترین اول</option><option value="name" ${so=='name'?'selected':''}>بر اساس نام</option></select></div>
 <div class=m id=cnt style="margin:10px 2px"></div><div id=l></div>`}
-function rows(){const q=norm(V.q||'').trim();L=[];ADV.filter(a=>!V.fa||a.uid==V.fa).forEach(a=>L.push(...all(a,V.arch)));
+function rows(){const q=norm(V.q||'').trim(),nfiles=s=>Object.values(s.files||{}).reduce((n,v)=>n+v.length,0);let B=[];
+ ADV.filter(a=>!V.fa||a.uid==V.fa).forEach(a=>B.push(...all(a,V.arch)));B.forEach((x,i)=>x.i0=i);
+ const fs=[...new Set(B.map(x=>String(x.s.field_of_study||'').trim()).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'fa'));
+ if(V.ff&&!fs.includes(V.ff))V.ff='';
+ const ff=$('#ff');ff.innerHTML='<option value="">همه‌ی رشته‌ها</option>'+fs.map(f=>`<option value="${esc(f)}" ${V.ff==f?'selected':''}>${esc(f)}</option>`).join('');ff.style.display=fs.length>1?'':'none';
+ L=B;
  if(q)L=L.filter(x=>norm(Object.entries(x.s).filter(([k,v])=>typeof v=='string'&&!/pass|passport/.test(k)).map(e=>e[1]).join(' ')+' '+x.a.name).includes(q));
- L.sort((x,y)=>String(x.s.name_fa||x.s.name_en||'').localeCompare(String(y.s.name_fa||y.s.name_en||''),'fa'));
+ if(V.ff)L=L.filter(x=>String(x.s.field_of_study||'').trim()==V.ff);
+ if(V.fl=='has')L=L.filter(x=>nfiles(x.s)>0);else if(V.fl=='no')L=L.filter(x=>!nfiles(x.s));
+ const rw=x=>+x.s.row||0,nm=x=>String(x.s.name_fa||x.s.name_en||'');
+ if(V.so=='name')L.sort((x,y)=>nm(x).localeCompare(nm(y),'fa'));
+ else if(V.so=='old')L.sort((x,y)=>rw(x)-rw(y)||x.i0-y.i0);
+ else L.sort((x,y)=>rw(y)-rw(x)||y.i0-x.i0); // پیش‌فرض: آخرین ثبت‌شده اول
  $('#cnt').textContent=L.length.toLocaleString('fa-IR')+' دانشجو';
  $('#l').innerHTML=L.slice(0,300).map((x,i)=>{const s=x.s,nf=Object.values(s.files||{}).reduce((n,v)=>n+v.length,0);return`<div class=c onclick="V={t:'stu',i:${i},back:{...V,reset:0},title:'مشخصات دانشجو'};go()"><div class=r><b>${esc(s.name_fa||s.name_en||'بدون نام')}</b><span class=m dir=ltr>${esc(s.student_no)}</span></div>
  ${s.title_fa?`<div class="m two">${esc(s.title_fa)}</div>`:''}<div style="margin-top:6px"><span class=chip>${esc(x.a.name)}</span>${s.field_of_study?`<span class=chip>${esc(s.field_of_study)}</span>`:''}${nf?`<span class=chip>📎 ${nf}</span>`:''}</div></div>`}).join('')||'<div class=empty>موردی پیدا نشد</div>';
@@ -165,7 +186,9 @@ async function getf(n){const{a,s,k,f}=FL[n],b=$('#fb'+n),lbl=b.textContent;b.dis
  try{const raw=await fetchFile(a,s,k,f,(i,c)=>b.textContent=`${i}/${c}`);b.textContent='…';const url=URL.createObjectURL(new Blob([raw],{type:MIME[f.e]||'application/octet-stream'})),dl=()=>{const e=document.createElement('a');e.href=url;e.download=f.n||('file.'+f.e);document.body.appendChild(e);e.click();e.remove()};
   if(EXT[f.e])dl();else{$('#oi').src=url;$('#os').onclick=dl;ov.style.display='flex'}}
  finally{b.textContent=lbl;b.disabled=false}}
-function adv(){return ADV.map(a=>`<div class=c onclick="V={t:'list',fa:'${esc(a.uid)}',reset:1};go()"><div class=r><b>${esc(a.name)}</b><span class=chip>${a.students.length.toLocaleString('fa-IR')} فعال${a.archive.length?' · '+a.archive.length.toLocaleString('fa-IR')+' آرشیو':''}</span></div></div>`).join('')||'<div class=empty>معرفی پیدا نشد</div>'}
+function adv(){return ADV.map((a,i)=>`<div class=c onclick="pick(${i})"><div class=r><b>${esc(a.name)}</b><span class=chip>${a.students.length.toLocaleString('fa-IR')} فعال${a.archive.length?' · '+a.archive.length.toLocaleString('fa-IR')+' آرشیو':''}</span></div></div>`).join('')||'<div class=empty>معرفی پیدا نشد</div>'}
+const home=()=>`<div class="home${V.open?' open':''}">${V.open?'':'<img src=icon-192.png alt="">'}<button class="p big" onclick="V.open=!V.open;go()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>معرف‌ها</button>${V.open?`<div class=hl>${adv()}</div>`:''}</div>`;
+function pick(i){const a=ADV[i];V={t:'list',fa:a.uid,back:{t:'home',open:1},title:a.name,reset:1};go()}
 const syncAdmin=()=>`<div class=c>مخزن: <span dir=ltr>${esc(S.repo)}</span> (<span dir=ltr>${esc(S.br)}</span>)<br>معرف‌ها: <b>${ADV.length.toLocaleString('fa-IR')}</b> · دانشجوی فعال: <b>${ADV.reduce((n,a)=>n+a.students.length,0).toLocaleString('fa-IR')}</b> · آرشیو: <b>${ADV.reduce((n,a)=>n+a.archive.length,0).toLocaleString('fa-IR')}</b><br>آخرین انتشار روی گیت‌هاب: <b>${INFO.at?INFO.at.toLocaleString('fa-IR'):'نامشخص'}</b>
 ${ERR.length?`<div class=neg style="margin-top:8px">خطا در دریافت:<br>${ERR.map(esc).join('<br>')}</div>`:''}
 <div class=row><button class=p onclick="act(reload)">دریافت مجدد از گیت‌هاب</button></div>
@@ -195,7 +218,7 @@ async function boot(){try{
  if(inv){const old=await kv('get','cfg');if(old&&!confirm('این دستگاه قبلاً به یک اتصال دیگر وصل است. با لینک دعوت جایگزین شود؟')){history.replaceState(null,'',location.pathname);return boot()}
   S={pid:inv[1],key:inv[2]};history.replaceState(null,'',location.pathname);toast('در حال دریافت…');await loadPortal();
   try{await lockSave();toast('قفل اثر انگشت فعال شد')}catch{toast('قفل اثر انگشت فعال نشد؛ اتصال فقط تا بستن صفحه می‌ماند',6000)}V={t:'list'};return go()}
- const c=await kv('get','cfg');if(!c){V={t:'setup'};return go()}V={t:'lock'};go();await unlock(c);toast('در حال دریافت…');await(S.pid?loadPortal():loadAll());V={t:'list'};go();toast(ERR.length?'بعضی معرف‌ها دریافت نشد (تنظیمات را ببینید)':'آماده ✓',3000)}catch(e){toast(e.message||String(e),6000)}}
+ const c=await kv('get','cfg');if(!c){V={t:'setup'};return go()}V={t:'lock'};go();await unlock(c);toast('در حال دریافت…');await(S.pid?loadPortal():loadAll());V=S.pid?{t:'list'}:{t:'home'};go();toast(ERR.length?'بعضی معرف‌ها دریافت نشد (تنظیمات را ببینید)':'آماده ✓',3000)}catch(e){toast(e.message||String(e),6000)}}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 boot();
 </script></body></html>
