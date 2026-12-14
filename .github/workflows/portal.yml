@@ -59,7 +59,10 @@ jobs:
           git diff --cached --quiet || { git commit -qm "portal state"; git push origin portal-state; }
       - name: assemble site
         if: steps.rp.outputs.changed == 'true'
-        run: cp -r web/. site/
+        run: |
+          cp -r web/. site/
+          # شماره‌ی نسخه‌ی کش و نمایش نسخه در پنل: هر انتشار خودکار کش قبلی را باطل می‌کند
+          sed -i "s/__BUILD__/${GITHUB_SHA::7}/g" site/sw.js site/index.html
       - uses: actions/upload-pages-artifact@v3
         if: steps.rp.outputs.changed == 'true'
         with:
