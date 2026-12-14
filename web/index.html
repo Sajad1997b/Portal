@@ -218,6 +218,7 @@ function showMsg(m,name){return new Promise(res=>{
  w.replaceChildren(c);w.style.display='flex';requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('on')))})}
 let wt;function welcomeOld(){const w=$('#wl'),n=S&&S.pid&&ADV[0]?ADV[0].name:'';w.textContent=n?`سلام ${n}، خوش آمدید 👋`:'سلام مدیر عزیز، خوش آمدید 👋';w.classList.add('on');clearTimeout(wt);wt=setTimeout(()=>w.classList.remove('on'),2200)}
 async function welcome(){
+ if(OFF)return;
  if(!(S&&S.pid&&Array.isArray(WM)))return welcomeOld();
  if(wBusy)return;wBusy=1;
  try{const seen=seenGet(),n=ADV[0]?ADV[0].name:'';
@@ -230,7 +231,7 @@ async function act(f,...a){try{await f(...a)}catch(e){toast(e.message||String(e)
 function back(){V=V.back||{t:S&&S.pid?'list':'home'};go()}
 function go(){if(U=='ums'&&!hasUms())U='arak';const a=$('#app');document.body.classList.toggle('one',AD().length<2);const at=document.querySelector('nav [data-t=adv]');if(at)at.style.display=S&&S.pid?'none':'';$('#nav').style.display=MK?'flex':'none';$('#bk').style.display=V.back?'inline':'none';$('#h').textContent=V.title||APP;
  const tb={list:'list',stu:'list',uni:'list',home:'adv',adv:'adv',sync:'sync',inv:'sync',wel:'sync',welset:'sync'}[V.t];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tb));
- if(!MK&&V.t!='setup'&&V.t!='lock')return;CP=[];a.innerHTML=({setup,lock,list,stu,uni,home,adv:home,sync,inv,wel,welset})[V.t]();if(V.t=='list')rows();if(V.t=='stu')phScan();if((V.t!='list'||V.reset)&&!V.keep)scrollTo(0,0);V.reset=0;V.keep=0}
+ if(!MK&&V.t!='setup'&&V.t!='lock')return;if(OFF&&S&&S.pid){$('#nav').style.display='none';$('#bk').style.display='none';a.innerHTML=`<div class=hero><img src=icon-512.png alt=""><h2>دسترسی موقتاً بسته است</h2><div class=m>دسترسی شما به پنل فعلاً غیرفعال شده است. برای اطلاعات بیشتر با مدیر در تماس باشید.</div></div><div class=row><button class=p onclick="act(reload)">دریافت مجدد</button></div>`;return}CP=[];a.innerHTML=({setup,lock,list,stu,uni,home,adv:home,sync,inv,wel,welset})[V.t]();if(V.t=='list')rows();if(V.t=='stu')phScan();if((V.t!='list'||V.reset)&&!V.keep)scrollTo(0,0);V.reset=0;V.keep=0}
 const setup=()=>`<div class=hero><img src=icon-512.png alt=""><h2>${APP}</h2><div class=m>پنل مرورگر برای دیدن اطلاعات و فایل‌های دانشجوها (فقط خواندن)</div></div><div class=c>
 <label style="margin-top:0">آدرس مخزن گیت‌هاب</label><input id=r dir=ltr placeholder="user/repo" autocapitalize=off autocomplete=off>
 <label>توکن گیت‌هاب (Read-only کافی است)</label><input id=k dir=ltr type=password autocomplete=off>
@@ -301,11 +302,11 @@ const REQ_URL='';// لینک دریافت‌کننده‌ی درخواست اف�
 const PB=async info=>subtle.importKey('raw',await hkdf(b64u(S.key),info),'AES-GCM',false,['decrypt']);
 async function pdec(info,buf){const u=new Uint8Array(buf);try{return new Uint8Array(await subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await PB(info),u.slice(12)))}catch{throw Error('رمزگشایی ممکن نشد (لینک دعوت اشتباه یا باطل‌شده است)')}}
 async function loadPortal(){const r=await fetch(`d/${S.pid}/data.bin`,{cache:'no-store'});if(!r.ok)throw Error(r.status==404?'لینک دعوت معتبر نیست یا باطل شده است':'خطای دریافت '+r.status);
- const o=JSON.parse(dec.decode(await pdec('data',await r.arrayBuffer())));WM=o.welcome;ADV=[{uid:S.pid,uni:'arak',name:o.advisor||'',students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}}];if(o.ums)ADV.push({uid:S.pid+'.ums',adv:S.pid,uni:'ums',name:o.advisor||'',students:o.ums.students||[],archive:o.ums.archive||[],layout:o.ums.layout||{groups:[]},alayout:{groups:[]}});ERR=[];INFO.at=null;MK=true}
+ OFF=0;const o=JSON.parse(dec.decode(await pdec('data',await r.arrayBuffer())));if(o.disabled){OFF=1;ADV=[];WM=undefined;ERR=[];INFO.at=null;MK=true;return}WM=o.welcome;ADV=[{uid:S.pid,uni:'arak',name:o.advisor||'',students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}}];if(o.ums)ADV.push({uid:S.pid+'.ums',adv:S.pid,uni:'ums',name:o.advisor||'',students:o.ums.students||[],archive:o.ums.archive||[],layout:o.ums.layout||{groups:[]},alayout:{groups:[]}});ERR=[];INFO.at=null;MK=true}
 //</portal>
 // ===== مدیریت پیام‌های خوشامد (فقط مدیر) =====
 // پیام‌ها با MASTER_KEY رمز می‌شوند و در مخزن همین پنل (پوشه‌ی welcome/) ذخیره می‌شوند؛ ورک‌فلو portal آن‌ها را برای هر معرف بازرمز و منتشر می‌کند.
-let W={ok:0,msgs:[],imgs:{},sha:null,dirty:0};
+let W={ok:0,msgs:[],imgs:{},sha:null,dirty:0},WNEXT=null,OFF=0;
 const wid=()=>hex(rnd(4)),wnew=()=>({id:wid(),on:true,title:'',text:'سلام {name}، خوش آمدید 👋',img:'',mode:'auto',secs:4,show:'always',to:'all',rev:Date.now()});
 const toB64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 const mkey=async(info,u)=>subtle.importKey('raw',await hkdf(MK,info),'AES-GCM',false,u);
@@ -322,7 +323,7 @@ async function wimgLoad(id){const r=await ghw('/contents/welcome/i-'+id+'.enc',{
 async function loadWel(){toast('در حال دریافت پیام‌ها…');const r=await ghw('/contents/welcome/config.enc',{soft:1});W={ok:1,msgs:[],imgs:{},sha:null,dirty:0};
  if(r){W.sha=r.sha;W.msgs=(JSON.parse(dec.decode(await wopen('welcome:cfg',b64u(r.content.replace(/\s/g,''))))).msgs)||[]}else{W.msgs=[wnew()];W.dirty=1}
  await Promise.all(W.msgs.filter(m=>m.img).map(m=>wimgLoad(m.img).catch(()=>{})));$('#t').style.display='none'}
-async function openWel(){if(!S.pr||!S.pt){V={t:'welset',back:{t:'sync'},title:'اتصال برای انتشار پیام'};return go()}
+async function openWel(){WNEXT=openWel;if(!S.pr||!S.pt){V={t:'welset',back:{t:'sync'},title:'اتصال برای انتشار پیام'};return go()}
  if(!W.ok)await loadWel();V={t:'wel',back:{t:'sync'},title:'پیام‌های خوشامد'};go()}
 async function wreload(){if(W.dirty&&!confirm('تغییرات ذخیره‌نشده از بین می‌رود. ادامه می‌دهید؟'))return;await loadWel();wgo()}
 const wgo=()=>{V.keep=1;go()},wd=i=>{W.msgs[i].rev=Date.now();W.dirty=1};
@@ -378,12 +379,36 @@ async function wconn(){const r=$('#wr').value.trim().replace(/^(https?:\/\/)?(ww
  const o={pr:S.pr,pt:S.pt};S.pr=r;S.pt=t;toast('بررسی دسترسی…');
  try{const j=await ghw('');if(j.permissions&&j.permissions.push===false)throw Error('این توکن اجازه‌ی نوشتن روی مخزن ندارد')}catch(e){S.pr=o.pr;S.pt=o.pt;throw e}
  try{await saveS();toast('ذخیره شد ✓',2500)}catch{toast('ذخیره‌ی دائمی ممکن نشد؛ تا بستن برنامه معتبر است',5000)}
- W={ok:0,msgs:[],imgs:{},sha:null,dirty:0};await openWel()}
+ W={ok:0,msgs:[],imgs:{},sha:null,dirty:0};await(WNEXT||openWel)()}
 async function wforget(){if(!confirm('توکن نوشتن از این گوشی حذف شود؟'))return;delete S.pt;delete S.pr;W={ok:0,msgs:[],imgs:{},sha:null,dirty:0};try{await saveS()}catch{}V={t:'sync'};go()}
-let INV=[];
+let INV=[],LK={ok:0,cfg:{rot:{},off:[]},sha:null};
+// ---- مدیریت لینک‌ها: تنظیمات رمزشده در links/config.enc ذخیره می‌شود؛ ورک‌فلو portal با push اجرا می‌شود و کلیدها/داده‌ها را مطابق آن می‌سازد
+async function loadLk(){LK={ok:0,cfg:{rot:{},off:[]},sha:null};if(!(S.pr&&S.pt))return;
+ const r=await ghw('/contents/links/config.enc',{soft:1});LK.ok=1;
+ if(r){LK.sha=r.sha;const c=JSON.parse(dec.decode(await wopen('links:cfg',b64u(r.content.replace(/\s/g,'')))));LK.cfg={rot:c.rot||{},off:c.off||[],ts:c.ts||0}}}
 async function openInv(){toast('در حال دریافت…');const r=await fetch('d/keys.enc',{cache:'no-store'});if(!r.ok)throw Error('فایل کلیدها هنوز ساخته نشده؛ ورک‌فلو portal را یک بار اجرا کنید');
- const o=JSON.parse(dec.decode(await fdec(MK,'portal-keys',new Uint8Array(await r.arrayBuffer()))));INV=Object.values(o.advisors).sort((a,b)=>a.name.localeCompare(b.name,'fa'));V={t:'inv',back:{t:'sync'},title:'لینک‌های دعوت'};go()}
-const inv=()=>`<div class=m style="margin:0 4px 10px">لینک هر معرف را فقط برای خودش بفرستید؛ کلید او داخل لینک است. برای باطل‌کردن، ورک‌فلو portal را با نام یا uid آن معرف در «rotate» اجرا کنید.</div>`+INV.map(a=>{CP.push(location.origin+location.pathname+'#i='+a.pid+'.'+a.key);return`<div class=c><div class=r><b>${esc(a.name||'بدون نام')}</b><button class=ic onclick="cp(${CP.length-1})">کپی لینک</button></div><div class=m dir=ltr>${esc(a.uid)}</div></div>`}).join('')||'<div class=empty>معرفی نیست</div>';
+ const o=JSON.parse(dec.decode(await fdec(MK,'portal-keys',new Uint8Array(await r.arrayBuffer()))));INV=Object.values(o.advisors).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+ try{await loadLk()}catch(e){LK.ok=0;toast('تنظیمات مدیریت لینک خوانده نشد: '+(e.message||e),6000)}
+ V={t:'inv',back:{t:'sync'},title:'لینک‌های دعوت'};go()}
+async function lkSave(msg){const body={message:'links config',content:toB64(await wseal('links:cfg',enc.encode(JSON.stringify({v:1,...LK.cfg}))))};if(LK.sha)body.sha=LK.sha;
+ toast('در حال ذخیره…',20000);const r=await ghw('/contents/links/config.enc',{method:'PUT',body:JSON.stringify(body)});LK.sha=r.content.sha;toast(msg,9000);V.keep=1;go()}
+async function lkConn(){WNEXT=openInv;V={t:'welset',back:{t:'inv'},title:'اتصال برای مدیریت لینک‌ها'};go()}
+async function lkRot(i){const a=INV[i];if(!confirm('لینک «'+a.name+'» باطل شود و لینک جدید ساخته شود؟ لینک قبلی بی‌اثر می‌شود و باید لینک جدید را برای او بفرستید.'))return;
+ LK.cfg.rot[a.uid]=Date.now();await lkSave('ثبت شد ✓ ورک‌فلو شروع می‌شود؛ ۱ تا ۳ دقیقه بعد «بازخوانی» را بزنید تا لینک جدید بیاید')}
+async function lkOff(i,off){const a=INV[i];if(off&&!confirm('دسترسی «'+a.name+'» موقتاً بسته شود؟ لینکش عوض نمی‌شود و با فعال‌کردن دوباره همان لینک کار می‌کند.'))return;
+ const s=new Set(LK.cfg.off);off?s.add(a.uid):s.delete(a.uid);LK.cfg.off=[...s];await lkSave(off?'ثبت شد ✓ پس از اجرای ورک‌فلو (۱ تا ۳ دقیقه) دسترسی او بسته می‌شود':'ثبت شد ✓ پس از اجرای ورک‌فلو (۱ تا ۳ دقیقه) دسترسی او باز می‌شود')}
+async function lkRun(){LK.cfg.ts=Date.now();await lkSave('ثبت شد ✓ ورک‌فلو شروع می‌شود (۱ تا ۳ دقیقه)')}
+const inv=()=>{const c=LK.cfg,ok=LK.ok;
+ return`<div class=m style="margin:0 4px 10px">لینک هر معرف را فقط برای خودش بفرستید؛ کلید او داخل لینک است. تغییرها بعد از اجرای ورک‌فلو (۱ تا ۳ دقیقه) اعمال می‌شود؛ بعد «بازخوانی» را بزنید.</div>`
+ +(ok?'':`<div class=c><div class=m>برای باطل‌کردن/ساخت دوباره‌ی لینک و غیرفعال‌کردن موقت، به توکن نوشتن نیاز است (همان توکن پیام‌های خوشامد).</div><div class=row><button class=a onclick="act(lkConn)">اتصال برای مدیریت لینک‌ها</button></div></div>`)
+ +INV.map((a,i)=>{const pr=ok&&c.rot[a.uid]&&(a.rot||0)!=c.rot[a.uid],want=ok&&c.off.includes(a.uid),was=!!a.off,po=ok&&want!=was;
+  const st=(was?'<span class=chip style="color:#d93a3a">غیرفعال</span>':'')+(pr?'<span class=chip>⏳ لینک جدید در حال ساخت</span>':'')+(po?`<span class=chip>⏳ ${want?'در حال غیرفعال‌شدن':'در حال فعال‌شدن'}</span>`:'');
+  let btn='';if(!pr){CP.push(location.origin+location.pathname+'#i='+a.pid+'.'+a.key);btn=`<button class=ic onclick="cp(${CP.length-1})">کپی لینک</button>`}
+  return`<div class=c><div class=r><b>${esc(a.name||'بدون نام')}</b>${btn}</div><div class=m dir=ltr>${esc(a.uid)}</div>${st?`<div style="margin-top:6px">${st}</div>`:''}`
+  +(ok?`<div class=row style="margin-top:10px"><button onclick="act(lkRot,${i})">لینک جدید (باطل‌کردن قبلی)</button><button class="${want?'a':'dng'}" onclick="act(lkOff,${i},${want?0:1})">${want?'فعال‌کردن':'غیرفعال موقت'}</button></div>`:'')+`</div>`}).join('')
+ +(INV.length?'':'<div class=empty>معرفی نیست</div>')
+ +`<div class=row style="margin-top:6px"><button class=p onclick="act(openInv)">بازخوانی</button></div>`
+ +(ok?`<div class=row><button onclick="act(lkRun)">اجرای دوباره‌ی ساخت لینک‌ها</button></div>`:'')};
 function reqNew(){open(REQ_URL+encodeURIComponent('درخواست افزودن دانشجوی جدید\nمعرف: '+(ADV[0]?.name||'')+'\nنام و نام خانوادگی:\nشماره دانشجویی:\nموبایل:'))}
 const sync=()=>S.pid?`<div class=c>معرف: <b>${esc(ADV[0].name)}</b><br>دانشجوی فعال: <b>${cnt('arak','students').toLocaleString('fa-IR')}</b> · آرشیو: <b>${cnt('arak','archive').toLocaleString('fa-IR')}</b>${hasUms()?`<br>علوم پزشکی: <b>${cnt('ums','students').toLocaleString('fa-IR')}</b> دانشجو`:''}
 <div class=row><button class=p onclick="act(reload)">دریافت مجدد</button></div>${REQ_URL?`<div class=row><button class=a onclick="reqNew()">درخواست افزودن دانشجوی جدید</button></div>`:''}

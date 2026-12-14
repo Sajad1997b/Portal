@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 import pubcrypto as pc
 
-STATE, OUT, WEL = Path("state"), Path("site/d"), Path("welcome")
+STATE, OUT, WEL, LNK = Path("state"), Path("site/d"), Path("welcome"), Path("links")
 
 
 def env(k, d=""):
@@ -154,6 +154,19 @@ def pack_files(src, obj, fuid, key, pid, tag) -> int:
     return n
 
 
+def load_links():
+    """تنظیمات مدیریت لینک‌ها (از پنل مدیر): rot = {uid: شماره‌ی درخواست تعویض کلید}، off = معرف‌های غیرفعال موقت.
+    اگر فایل هست ولی خوانده نشد، اجرا متوقف می‌شود (نسخه‌ی قبلی سایت می‌ماند)؛ وگرنه معرفِ غیرفعال بی‌صدا فعال می‌شد."""
+    f = LNK / "config.enc"
+    if not f.exists():
+        return {}, set()
+    try:
+        c = json.loads(wopen("links:cfg", f.read_bytes()))
+    except Exception as e:
+        raise SystemExit(f"links/config.enc خوانده نشد ({type(e).__name__}); برای امنیت اجرا متوقف شد.")
+    return {str(u): v for u, v in (c.get("rot") or {}).items()}, {str(u) for u in (c.get("off") or [])}
+
+
 def flag(changed: bool):
     if env("GITHUB_OUTPUT"):
         Path(env("GITHUB_OUTPUT")).open("a").write(f"changed={'true' if changed else 'false'}\n")
@@ -180,17 +193,28 @@ def main() -> int:
             ums_of.setdefault(a["uid"], a["ums_uid"])
     kf = STATE / "keys.enc"
     keys = pc.decrypt_json(MK, "portal-keys", kf.read_bytes()).get("advisors", {}) if kf.exists() else {}
+    lk_rot, lk_off = load_links()
     for uid, name in names.items():
         rot = "all" in rotate or uid in rotate or (name and name in rotate)
+        want = lk_rot.get(uid)  # درخواست تعویض از پنل مدیر؛ تا وقتی rot ثبت‌شده‌ی کلید با آن برابر نشده، کلید عوض می‌شود
+        if want and keys.get(uid, {}).get("rot") != want:
+            rot = True
         if uid not in keys or rot:
             keys[uid] = {"uid": uid, "pid": secrets.token_hex(6), "key": b64(secrets.token_bytes(32))}
             print("کلید جدید:", name or uid)
+        if want:
+            keys[uid]["rot"] = want
         keys[uid]["name"] = name
+        keys[uid]["off"] = uid in lk_off
     keys = {u: e for u, e in keys.items() if u in names}  # معرف حذف‌شده ← کلید و داده‌اش هم حذف
 
     wl = load_welcome()
     for uid, e in keys.items():
         key = base64.urlsafe_b64decode(e["key"] + "==")
+        if e.get("off"):  # غیرفعال موقت: فقط یک پیام کوتاه می‌ماند؛ نه اطلاعات دانشجو و نه فایل‌ها. کلید و لینک سر جایشان می‌مانند.
+            write(f"{e['pid']}/data.bin", seal(key, "data", json.dumps({"v": 2, "disabled": True, "advisor": e["name"]}, ensure_ascii=False).encode()))
+            print(f"{e['name'] or uid}: غیرفعال موقت (داده‌ای منتشر نشد)")
+            continue
         try:
             obj = pc.decrypt_json(MK, pc.purpose_for_advisor(uid), src.get(pc.advisor_file_name(MK, uid)))
         except requests.HTTPError:
