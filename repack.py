@@ -5,7 +5,7 @@
 خروجی: site/d/<pid>/data.bin و site/d/<pid>/f/<h>.bin (AES-GCM با کلید همان معرف) + site/d/keys.enc
 (کلیدها، رمزشده با MASTER_KEY؛ فقط پنل مدیر می‌تواند بخواند). کلیدها در state/keys.enc می‌مانند تا لینک‌ها ثابت بمانند.
 """
-import base64, hashlib, hmac, json, os, secrets, time
+import base64, hashlib, hmac, json, os, re, secrets, time
 from pathlib import Path
 from urllib.parse import quote
 
@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 import pubcrypto as pc
 
-STATE, OUT = Path("state"), Path("site/d")
+STATE, OUT, WEL = Path("state"), Path("site/d"), Path("welcome")
 
 
 def env(k, d=""):
@@ -77,6 +77,66 @@ def write(path: str, blob: bytes):
     p.write_bytes(blob)
 
 
+def wopen(info: str, blob: bytes) -> bytes:
+    """بازکردن فایل‌های پوشه‌ی welcome (AES-GCM با کلید مشتق‌شده از MASTER_KEY؛ همان‌طور که پنل مدیر می‌نویسد)."""
+    return AESGCM(derive(pc._master_bytes(MK), info)).decrypt(blob[:12], blob[12:], None)
+
+
+def load_welcome():
+    """پیام‌های خوشامد را (اگر مدیر ساخته باشد) می‌خواند. None = تنظیمی نیست ← پنل پیام کوتاه قدیمی را نشان می‌دهد."""
+    f = WEL / "config.enc"
+    if not f.exists():
+        return None
+    try:
+        msgs = json.loads(wopen("welcome:cfg", f.read_bytes())).get("msgs", [])
+    except Exception as e:
+        print("⚠️ پیام‌های خوشامد خوانده نشد:", type(e).__name__)
+        return None
+    imgs = {}
+    for m in msgs:
+        i = str(m.get("img") or "")
+        if re.fullmatch(r"[0-9a-f]{1,16}", i) and i not in imgs:
+            try:
+                imgs[i] = wopen(f"welcome:img:{i}", (WEL / f"i-{i}.enc").read_bytes())
+            except Exception as e:
+                print(f"⚠️ عکس پیام {i} خوانده نشد:", type(e).__name__)
+    return msgs, imgs
+
+
+def welcome_for(uid, pid, key, wl):
+    """پیام‌های مخصوص یک معرف؛ عکس‌ها با کلید خودش دوباره رمز می‌شوند."""
+    if wl is None:
+        return None
+    msgs, imgs = wl
+    out = []
+    for m in msgs:
+        if not m.get("on"):
+            continue
+        to = m.get("to", "all")
+        if to != "all" and uid not in (to if isinstance(to, list) else []):
+            continue
+        try:
+            secs = min(60, max(1, int(m.get("secs") or 4)))
+        except (TypeError, ValueError):
+            secs = 4
+        o = {
+            "id": str(m.get("id", ""))[:32],
+            "title": str(m.get("title") or "")[:200],
+            "text": str(m.get("text") or "")[:4000],
+            "mode": "manual" if m.get("mode") == "manual" else "auto",
+            "secs": secs,
+            "show": "once" if m.get("show") == "once" else "always",
+            "rev": int(m.get("rev") or 0),
+        }
+        i = str(m.get("img") or "")
+        if i in imgs:
+            h = hmac.new(key, f"welcome:{i}".encode(), hashlib.sha256).hexdigest()[:32]
+            write(f"{pid}/f/{h}.bin", seal(key, "file:" + h, imgs[i]))
+            o["h"] = h
+        out.append(o)
+    return out
+
+
 def flag(changed: bool):
     if env("GITHUB_OUTPUT"):
         Path(env("GITHUB_OUTPUT")).open("a").write(f"changed={'true' if changed else 'false'}\n")
@@ -109,6 +169,7 @@ def main() -> int:
         keys[uid]["name"] = name
     keys = {u: e for u, e in keys.items() if u in names}  # معرف حذف‌شده ← کلید و داده‌اش هم حذف
 
+    wl = load_welcome()
     for uid, e in keys.items():
         key = base64.urlsafe_b64decode(e["key"] + "==")
         try:
@@ -128,6 +189,9 @@ def main() -> int:
                             n += 1
                         except requests.HTTPError:
                             print(f"⚠️ فایل {kind} ردیف {s['row']} در مخزن نیست؛ رد شد.")
+        w = welcome_for(uid, e["pid"], key, wl)
+        if w is not None:
+            obj["welcome"] = w
         write(f"{e['pid']}/data.bin", seal(key, "data", json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode()))
         print(f"{e['name'] or uid}: {len(obj.get('students', []))} دانشجو، {n} فایل")
 

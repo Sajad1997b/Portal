@@ -73,6 +73,24 @@ button.big svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width
 .flt{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .flt select{flex:1 1 140px;width:auto;min-height:44px;font-size:14px;padding:8px 12px}
 
+textarea{font:inherit;width:100%;min-height:96px;padding:11px 16px;border:1px solid var(--bd);border-radius:18px;background:var(--field);color:var(--tx);resize:vertical;box-shadow:inset 0 1px 0 var(--hi),0 2px 10px var(--sh)}
+textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px rgba(63,107,255,.22),inset 0 1px 0 var(--hi)}
+input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;flex:0 0 auto;accent-color:var(--ac)}
+.ck{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--sep);margin:0;font-weight:normal;font-size:15px}
+.wp{display:block;width:100%;max-height:200px;object-fit:contain;border-radius:14px;margin-top:8px;background:var(--field)}
+button.dng{color:#d93a3a}
+#wm{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(10,16,34,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transition:opacity .25s}
+#wm.on{opacity:1}
+.wc{width:100%;max-width:400px;max-height:100%;overflow:auto;text-align:center;border-radius:28px;padding:18px;background:linear-gradient(135deg,var(--g1),var(--g2)) #f4f6fd;border:1px solid var(--bd);box-shadow:0 20px 50px rgba(0,0,0,.35),inset 0 1.5px 0 var(--hi)}
+html[data-theme=dark] .wc{background-color:#1a2342}
+.wc img{display:block;max-width:100%;max-height:45vh;border-radius:18px;margin:0 auto 12px;object-fit:contain}
+.wc h3{margin:4px 0 6px;font-size:19px}.wc p{margin:6px 0 4px;white-space:pre-wrap;word-break:break-word}
+.wc button{margin-top:14px}
+.wb{height:4px;border-radius:4px;background:var(--sep);overflow:hidden;margin-top:14px}.wb i{display:block;height:100%;background:var(--ac);animation:wbar linear forwards}
+@keyframes wbar{from{width:100%}to{width:0}}
+.wh{font-size:12px;color:var(--mut);margin-top:6px}
+@media (prefers-reduced-motion:reduce){#wm{transition:none}}
+
 #gt{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));overflow:auto}
 #gt .box{width:100%;max-width:420px;text-align:center;border-radius:28px;padding:26px 20px;background:linear-gradient(135deg,var(--g1),var(--g2));-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--bd);box-shadow:0 10px 30px var(--sh),inset 0 1.5px 0 var(--hi)}
 #gt img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 4px 10px var(--sh))}
@@ -91,6 +109,7 @@ button.big svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width
 <button data-t="adv" onclick="V={t:'home'};go()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>معرف‌ها</button>
 <button data-t="sync" onclick="V={t:'sync'};go()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4M4 5v3h3M4 13a8 8 0 0 0 14 4M20 19v-3h-3"/></svg>تنظیمات</button>
 </nav>
+<div id="wm" role="dialog" aria-modal="true"></div>
 <div id="gt" role="dialog" aria-modal="true"></div>
 <script>
 const $=s=>document.querySelector(s),enc=new TextEncoder,dec=new TextDecoder,subtle=crypto.subtle,ov=$('#ov');
@@ -180,14 +199,35 @@ function phLoad(el){const x=L[+el.dataset.i],f=x&&phFile(x.s);if(!f)return;
  photoUrl(x.a,x.s,f).then(u=>{if(!el.isConnected||el.firstChild)return;const im=new Image;im.alt='';im.onload=()=>im.classList.add('on');im.src=u;el.appendChild(im)},()=>{if(el.isConnected)(el.closest('.pd')||el).style.display='none'})}
 function phScan(){if(PO)PO.disconnect();PO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){PO.unobserve(e.target);phLoad(e.target)}}),{rootMargin:'300px'});
  document.querySelectorAll('.ph[data-i]').forEach(el=>{if(!el.firstChild)PO.observe(el)})}
-// ---- پیغام خوشامد (کوتاه و خودکار محو می‌شود)
-let wt;function welcome(){const w=$('#wl'),n=S&&S.pid&&ADV[0]?ADV[0].name:'';w.textContent=n?`سلام ${n}، خوش آمدید 👋`:'سلام مدیر عزیز، خوش آمدید 👋';w.classList.add('on');clearTimeout(wt);wt=setTimeout(()=>w.classList.remove('on'),2200)}
+// ---- پیغام‌های خوشامد (قابل مدیریت از پنل مدیر؛ معرف‌ها از data.bin می‌گیرند)
+let WM,wBusy=0;// WM: پیام‌های معرف؛ undefined = مدیر تنظیمی نکرده ← پیام کوتاه قدیمی
+const seenGet=()=>{try{return JSON.parse(localStorage.getItem('wseen')||'{}')}catch{return{}}},seenSet=m=>{try{const o=seenGet();o[m.id]=m.rev||0;localStorage.setItem('wseen',JSON.stringify(o))}catch{}};
+const subName=(t,n)=>String(t||'').replace(/\{name\}/g,n);
+function showMsg(m,name){return new Promise(res=>{
+ const w=$('#wm'),c=document.createElement('div');c.className='wc';let tm,done=0;
+ const close=()=>{if(done)return;done=1;clearTimeout(tm);w.classList.remove('on');setTimeout(()=>{w.replaceChildren();w.style.display='none';res()},260)};
+ if(m.img){const i=new Image;i.alt='';i.src=m.img;c.appendChild(i)}
+ if(m.title){const h=document.createElement('h3');h.textContent=subName(m.title,name);c.appendChild(h)}
+ if(m.text){const p=document.createElement('p');p.textContent=subName(m.text,name);c.appendChild(p)}
+ if(m.mode=='manual'){const b=document.createElement('button');b.className='p';b.textContent='بستن';b.onclick=close;c.appendChild(b)}
+ else{const sec=Math.min(60,Math.max(1,+m.secs||4)),bar=document.createElement('div');bar.className='wb';const f=document.createElement('i');f.style.animationDuration=sec+'s';bar.appendChild(f);c.appendChild(bar);
+  const h=document.createElement('div');h.className='wh';h.textContent='برای بستن، لمس کنید';c.appendChild(h);c.onclick=close;tm=setTimeout(close,sec*1000)}
+ w.replaceChildren(c);w.style.display='flex';requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('on')))})}
+let wt;function welcomeOld(){const w=$('#wl'),n=S&&S.pid&&ADV[0]?ADV[0].name:'';w.textContent=n?`سلام ${n}، خوش آمدید 👋`:'سلام مدیر عزیز، خوش آمدید 👋';w.classList.add('on');clearTimeout(wt);wt=setTimeout(()=>w.classList.remove('on'),2200)}
+async function welcome(){
+ if(!(S&&S.pid&&Array.isArray(WM)))return welcomeOld();
+ if(wBusy)return;wBusy=1;
+ try{const seen=seenGet(),n=ADV[0]?ADV[0].name:'';
+  for(const m of WM.filter(m=>m.show!='once'||seen[m.id]!==(m.rev||0))){let img='';
+   if(m.h){try{const r=await fetch(`d/${S.pid}/f/${m.h}.bin`,{cache:'no-store'});if(r.ok)img=URL.createObjectURL(new Blob([await pdec('file:'+m.h,await r.arrayBuffer())],{type:'image/jpeg'}))}catch{}}
+   if(m.show=='once')seenSet(m);await showMsg({...m,img},n)}}
+ finally{wBusy=0}}
 let tt;function toast(m,ms=3500){const t=$('#t');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',ms)}
 async function act(f,...a){try{await f(...a)}catch(e){toast(e.message||String(e),6000)}}
 function back(){V=V.back||{t:S&&S.pid?'list':'home'};go()}
 function go(){const a=$('#app');document.body.classList.toggle('one',ADV.length<2);const at=document.querySelector('nav [data-t=adv]');if(at)at.style.display=S&&S.pid?'none':'';$('#nav').style.display=MK?'flex':'none';$('#bk').style.display=V.back?'inline':'none';$('#h').textContent=V.title||APP;
- const tb={list:'list',stu:'list',home:'adv',adv:'adv',sync:'sync',inv:'sync'}[V.t];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tb));
- if(!MK&&V.t!='setup'&&V.t!='lock')return;CP=[];a.innerHTML=({setup,lock,list,stu,home,adv:home,sync,inv})[V.t]();if(V.t=='list')rows();if(V.t=='stu')phScan();if(V.t!='list'||V.reset)scrollTo(0,0);V.reset=0}
+ const tb={list:'list',stu:'list',home:'adv',adv:'adv',sync:'sync',inv:'sync',wel:'sync',welset:'sync'}[V.t];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tb));
+ if(!MK&&V.t!='setup'&&V.t!='lock')return;CP=[];a.innerHTML=({setup,lock,list,stu,home,adv:home,sync,inv,wel,welset})[V.t]();if(V.t=='list')rows();if(V.t=='stu')phScan();if((V.t!='list'||V.reset)&&!V.keep)scrollTo(0,0);V.reset=0;V.keep=0}
 const setup=()=>`<div class=hero><img src=icon-512.png alt=""><h2>${APP}</h2><div class=m>پنل مرورگر برای دیدن اطلاعات و فایل‌های دانشجوها (فقط خواندن)</div></div><div class=c>
 <label style="margin-top:0">آدرس مخزن گیت‌هاب</label><input id=r dir=ltr placeholder="user/repo" autocapitalize=off autocomplete=off>
 <label>توکن گیت‌هاب (Read-only کافی است)</label><input id=k dir=ltr type=password autocomplete=off>
@@ -252,8 +292,85 @@ const REQ_URL='';// لینک دریافت‌کننده‌ی درخواست اف�
 const PB=async info=>subtle.importKey('raw',await hkdf(b64u(S.key),info),'AES-GCM',false,['decrypt']);
 async function pdec(info,buf){const u=new Uint8Array(buf);try{return new Uint8Array(await subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await PB(info),u.slice(12)))}catch{throw Error('رمزگشایی ممکن نشد (لینک دعوت اشتباه یا باطل‌شده است)')}}
 async function loadPortal(){const r=await fetch(`d/${S.pid}/data.bin`,{cache:'no-store'});if(!r.ok)throw Error(r.status==404?'لینک دعوت معتبر نیست یا باطل شده است':'خطای دریافت '+r.status);
- const o=JSON.parse(dec.decode(await pdec('data',await r.arrayBuffer())));ADV=[{uid:S.pid,name:o.advisor||'',students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}}];ERR=[];INFO.at=null;MK=true}
+ const o=JSON.parse(dec.decode(await pdec('data',await r.arrayBuffer())));WM=o.welcome;ADV=[{uid:S.pid,name:o.advisor||'',students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}}];ERR=[];INFO.at=null;MK=true}
 //</portal>
+// ===== مدیریت پیام‌های خوشامد (فقط مدیر) =====
+// پیام‌ها با MASTER_KEY رمز می‌شوند و در مخزن همین پنل (پوشه‌ی welcome/) ذخیره می‌شوند؛ ورک‌فلو portal آن‌ها را برای هر معرف بازرمز و منتشر می‌کند.
+let W={ok:0,msgs:[],imgs:{},sha:null,dirty:0};
+const wid=()=>hex(rnd(4)),wnew=()=>({id:wid(),on:true,title:'',text:'سلام {name}، خوش آمدید 👋',img:'',mode:'auto',secs:4,show:'always',to:'all',rev:Date.now()});
+const toB64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const mkey=async(info,u)=>subtle.importKey('raw',await hkdf(MK,info),'AES-GCM',false,u);
+async function wseal(info,raw){const iv=rnd(12);return cat(iv,new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},await mkey(info,['encrypt']),raw)))}
+async function wopen(info,u){return new Uint8Array(await subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await mkey(info,['decrypt']),u.slice(12)))}
+async function ghw(path,o={}){
+ const r=await fetch('https://api.github.com/repos/'+S.pr+path,{method:o.method||'GET',body:o.body,cache:'no-store',headers:{Authorization:'Bearer '+S.pt,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(o.body?{'Content-Type':'application/json'}:{})}});
+ if(r.status==404&&o.soft)return null;
+ if(!r.ok){const t=await r.json().catch(()=>({}));throw Object.assign(Error({401:'توکن نوشتن نامعتبر یا منقضی است',403:'توکن اجازه‌ی نوشتن ندارد (روی همین مخزن باید Contents: Read and write داشته باشد)',404:'مخزن پنل پیدا نشد یا توکن به آن دسترسی ندارد',409:'هم‌زمان تغییر کرده؛ «بازخوانی از گیت‌هاب» را بزنید و دوباره تلاش کنید',422:'ذخیره نشد: '+(t.message||'')}[r.status]||'خطای گیت‌هاب '+r.status),{code:r.status})}
+ return r.status==204?null:r.json()}
+async function saveS(){const c=await kv('get','cfg');if(!c)throw Error('اتصال ذخیره‌شده‌ای روی این گوشی نیست');const k=await wrapKey(c.mode,c.cred),iv=rnd(12);
+ await kv('put','cfg',{...c,iv,data:new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(JSON.stringify(S))))})}
+async function wimgLoad(id){const r=await ghw('/contents/welcome/i-'+id+'.enc',{soft:1});if(!r)return;const u=await wopen('welcome:img:'+id,b64u(r.content.replace(/\s/g,'')));W.imgs[id]={u,url:URL.createObjectURL(new Blob([u],{type:'image/jpeg'})),saved:1}}
+async function loadWel(){toast('در حال دریافت پیام‌ها…');const r=await ghw('/contents/welcome/config.enc',{soft:1});W={ok:1,msgs:[],imgs:{},sha:null,dirty:0};
+ if(r){W.sha=r.sha;W.msgs=(JSON.parse(dec.decode(await wopen('welcome:cfg',b64u(r.content.replace(/\s/g,''))))).msgs)||[]}else{W.msgs=[wnew()];W.dirty=1}
+ await Promise.all(W.msgs.filter(m=>m.img).map(m=>wimgLoad(m.img).catch(()=>{})));$('#t').style.display='none'}
+async function openWel(){if(!S.pr||!S.pt){V={t:'welset',back:{t:'sync'},title:'اتصال برای انتشار پیام'};return go()}
+ if(!W.ok)await loadWel();V={t:'wel',back:{t:'sync'},title:'پیام‌های خوشامد'};go()}
+async function wreload(){if(W.dirty&&!confirm('تغییرات ذخیره‌نشده از بین می‌رود. ادامه می‌دهید؟'))return;await loadWel();wgo()}
+const wgo=()=>{V.keep=1;go()},wd=i=>{W.msgs[i].rev=Date.now();W.dirty=1};
+const wset=(i,k,v)=>{W.msgs[i][k]=v;wd(i);wgo()};
+const wadd=()=>{const m=wnew();m.text='';m.mode='manual';W.msgs.push(m);W.dirty=1;wgo()};
+const wrm=i=>{if(confirm('این پیام حذف شود؟')){W.msgs.splice(i,1);W.dirty=1;wgo()}};
+const wdel=i=>{W.msgs[i].img='';wd(i);wgo()};
+const wto=(i,j,on)=>{const m=W.msgs[i],u=ADV[j].uid;m.to=(Array.isArray(m.to)?m.to:[]).filter(x=>x!=u);if(on)m.to.push(u);wd(i)};
+const wprev=i=>{const m=W.msgs[i],im=m.img&&W.imgs[m.img];showMsg({...m,img:im?im.url:''},'نام معرف')};
+async function wpick(i,inp){const f=inp.files[0];inp.value='';if(!f)return;let im;try{im=await createImageBitmap(f)}catch{throw Error('این فرمت عکس پشتیبانی نمی‌شود (JPG یا PNG بفرستید)')}
+ let k=Math.min(1,1280/Math.max(im.width,im.height)),q=.82,blob,u;
+ for(let t=0;t<8;t++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+  blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));u=new Uint8Array(await blob.arrayBuffer());if(u.length<=450000)break;k*=.8;q=Math.max(.5,q-.07)}
+ if(im.close)im.close();if(u.length>700000)throw Error('عکس خیلی سنگین است؛ عکس کوچک‌تری انتخاب کنید');
+ const id=wid();W.imgs[id]={u,url:URL.createObjectURL(blob),saved:0};W.msgs[i].img=id;wd(i);wgo()}
+async function wsave(){const b=$('#wsv');b.disabled=true;
+ try{const used=new Set(W.msgs.map(m=>m.img).filter(Boolean));
+  for(const id of used){const im=W.imgs[id];if(im&&!im.saved){toast('ارسال عکس…',20000);await ghw('/contents/welcome/i-'+id+'.enc',{method:'PUT',body:JSON.stringify({message:'welcome image',content:toB64(await wseal('welcome:img:'+id,im.u))})});im.saved=1}}
+  const cfg={v:1,msgs:W.msgs.map(m=>({id:m.id,on:!!m.on,title:m.title||'',text:m.text||'',img:W.imgs[m.img]?m.img:'',mode:m.mode=='manual'?'manual':'auto',secs:Math.min(60,Math.max(1,+m.secs||4)),show:m.show=='once'?'once':'always',to:Array.isArray(m.to)?m.to:'all',rev:m.rev||0}))};
+  const body={message:'welcome config',content:toB64(await wseal('welcome:cfg',enc.encode(JSON.stringify(cfg))))};if(W.sha)body.sha=W.sha;
+  toast('در حال ذخیره…',20000);const r=await ghw('/contents/welcome/config.enc',{method:'PUT',body:JSON.stringify(body)});W.sha=r.content.sha;W.dirty=0;
+  try{const ls=await ghw('/contents/welcome',{soft:1});for(const f of ls||[]){const m=f.name.match(/^i-([0-9a-f]+)\.enc$/);if(m&&!used.has(m[1]))await ghw('/contents/welcome/'+f.name,{method:'DELETE',body:JSON.stringify({message:'remove unused welcome image',sha:f.sha})})}}catch{}
+  toast('ذخیره شد ✓ ورک‌فلو portal شروع می‌شود و پس از چند دقیقه پیام‌ها برای معرف‌ها فعال می‌شوند',8000)}
+ finally{b.disabled=false}}
+const wcard=(m,i)=>{const im=m.img&&W.imgs[m.img],to=Array.isArray(m.to);
+ return`<div class=c><div class=r><b>${esc(m.title||String(m.text||'').slice(0,26)||'پیام '+(i+1).toLocaleString('fa-IR'))}</b><label class=ck style="border:0;padding:0"><input type=checkbox ${m.on?'checked':''} onchange="W.msgs[${i}].on=this.checked;wd(${i})"><span>فعال</span></label></div>
+<label>عنوان (اختیاری)</label><input value="${esc(m.title)}" oninput="W.msgs[${i}].title=this.value;wd(${i})">
+<label>متن پیام</label><textarea rows=4 oninput="W.msgs[${i}].text=this.value;wd(${i})">${esc(m.text)}</textarea>
+<div class=m>برای درج نام معرف، <span dir=ltr>{name}</span> بنویسید.</div>
+<label>عکس (اختیاری)</label>${im?`<img class=wp src="${im.url}" alt="">`:''}
+<div class=row><button onclick="this.nextElementSibling.click()">${im?'تعویض عکس':'افزودن عکس'}</button><input type=file accept="image/*" style="display:none" onchange="act(wpick,${i},this)">${im?`<button class=dng onclick="wdel(${i})">حذف عکس</button>`:''}</div>
+<label>بسته‌شدن پیام</label><div class=seg><button class="${m.mode=='manual'?'':'on'}" onclick="wset(${i},'mode','auto')">خودکار</button><button class="${m.mode=='manual'?'on':''}" onclick="wset(${i},'mode','manual')">با دکمه‌ی «بستن»</button></div>
+${m.mode=='manual'?'':`<label>مدت نمایش (ثانیه)</label><input type=number min=1 max=60 inputmode=numeric value="${+m.secs||4}" oninput="W.msgs[${i}].secs=Math.min(60,Math.max(1,+this.value||4));wd(${i})">`}
+<label>دفعات نمایش</label><div class=seg><button class="${m.show=='once'?'':'on'}" onclick="wset(${i},'show','always')">هر بار ورود</button><button class="${m.show=='once'?'on':''}" onclick="wset(${i},'show','once')">فقط یک‌بار</button></div>
+<label>مخاطب</label><div class=seg><button class="${to?'':'on'}" onclick="wset(${i},'to','all')">همه‌ی معرف‌ها</button><button class="${to?'on':''}" onclick="wset(${i},'to',[])">انتخاب معرف‌ها</button></div>
+${to?ADV.map((a,j)=>`<label class=ck><input type=checkbox ${m.to.includes(a.uid)?'checked':''} onchange="wto(${i},${j},this.checked)"><span>${esc(a.name)}</span></label>`).join(''):''}
+<div class=row><button onclick="wprev(${i})">پیش‌نمایش</button><button class=dng onclick="wrm(${i})">حذف پیام</button></div></div>`};
+const wel=()=>`<div class=m style="margin:0 4px 10px">پیام‌های فعال هنگام ورود معرف‌ها نمایش داده می‌شوند (به ترتیب لیست). «فقط یک‌بار» یعنی هر دستگاه تا وقتی پیام را عوض نکرده‌اید فقط یک بار می‌بیند. اگر هیچ پیام فعالی نباشد، چیزی نشان داده نمی‌شود.</div>
+${W.msgs.map(wcard).join('')||'<div class=empty>پیامی نیست</div>'}
+<div class=row style="margin:0 0 12px"><button class=a onclick="wadd()">+ پیام جدید</button></div>
+<div class=row><button class=p id=wsv onclick="act(wsave)">ذخیره و انتشار</button></div>
+<div class=row><button onclick="act(wreload)">بازخوانی از گیت‌هاب</button></div>
+<div class=row><button onclick="V={t:'welset',back:{t:'wel'},title:'اتصال برای انتشار پیام'};go()">تغییر مخزن / توکن</button></div>
+<div class=m style="margin:10px 4px">بعد از «ذخیره و انتشار»، ورک‌فلو portal خودکار اجرا می‌شود و معمولاً ۱ تا ۳ دقیقه بعد پیام‌ها برای معرف‌ها فعال می‌شود.</div>`;
+const welset=()=>{const h=location.hostname.match(/^([^.]+)\.github\.io$/i),p=location.pathname.split('/')[1],g=h&&p?h[1]+'/'+p:'';
+ return`<div class=c><b>اتصال برای انتشار پیام‌ها</b><div class=m style="margin-top:6px">پیام‌ها رمزشده در مخزن همین پنل ذخیره می‌شوند. چون توکن فعلی فقط‌خواندنی است، یک توکن جدا برای نوشتن لازم است.</div>
+<label>مخزن پنل (user/repo)</label><input id=wr dir=ltr value="${esc(S.pr||g)}" placeholder="user/repo" autocapitalize=off autocomplete=off>
+<label>توکن نوشتن</label><input id=wt dir=ltr type=password placeholder="${S.pt?'ذخیره شده؛ برای تغییر دوباره وارد کنید':''}" autocomplete=off>
+<div class=m style="margin-top:6px">ساخت توکن: GitHub ← Settings ← Developer settings ← Fine-grained tokens ← فقط همین مخزن را انتخاب کنید ← Permissions ← <span dir=ltr>Contents: Read and write</span>. این توکن فقط روی همین گوشی و با قفل اثر انگشت ذخیره می‌شود.</div>
+<div class=row><button class=p onclick="act(wconn)">ذخیره و ادامه</button></div>${S.pt?`<div class=row><button class=dng onclick="act(wforget)">حذف توکن نوشتن از این گوشی</button></div>`:''}</div>`};
+async function wconn(){const r=$('#wr').value.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//,'').replace(/\.git$|\/$/g,''),t=$('#wt').value.trim()||S.pt;
+ if(!/^[\w.-]+\/[\w.-]+$/.test(r)||!t)throw Error('مخزن را به شکل user/repo و توکن را وارد کنید');
+ const o={pr:S.pr,pt:S.pt};S.pr=r;S.pt=t;toast('بررسی دسترسی…');
+ try{const j=await ghw('');if(j.permissions&&j.permissions.push===false)throw Error('این توکن اجازه‌ی نوشتن روی مخزن ندارد')}catch(e){S.pr=o.pr;S.pt=o.pt;throw e}
+ try{await saveS();toast('ذخیره شد ✓',2500)}catch{toast('ذخیره‌ی دائمی ممکن نشد؛ تا بستن برنامه معتبر است',5000)}
+ W={ok:0,msgs:[],imgs:{},sha:null,dirty:0};await openWel()}
+async function wforget(){if(!confirm('توکن نوشتن از این گوشی حذف شود؟'))return;delete S.pt;delete S.pr;W={ok:0,msgs:[],imgs:{},sha:null,dirty:0};try{await saveS()}catch{}V={t:'sync'};go()}
 let INV=[];
 async function openInv(){toast('در حال دریافت…');const r=await fetch('d/keys.enc',{cache:'no-store'});if(!r.ok)throw Error('فایل کلیدها هنوز ساخته نشده؛ ورک‌فلو portal را یک بار اجرا کنید');
  const o=JSON.parse(dec.decode(await fdec(MK,'portal-keys',new Uint8Array(await r.arrayBuffer()))));INV=Object.values(o.advisors).sort((a,b)=>a.name.localeCompare(b.name,'fa'));V={t:'inv',back:{t:'sync'},title:'لینک‌های دعوت'};go()}
@@ -263,7 +380,7 @@ const sync=()=>S.pid?`<div class=c>معرف: <b>${esc(ADV[0].name)}</b><br>دا�
 <div class=row><button class=p onclick="act(reload)">دریافت مجدد</button></div>${REQ_URL?`<div class=row><button class=a onclick="reqNew()">درخواست افزودن دانشجوی جدید</button></div>`:''}
 <div class=row><button onclick="if(confirm('اتصال این گوشی پاک شود؟'))kv('del','cfg').then(()=>location.reload())">پاک کردن اتصال از این گوشی</button></div></div>
 <div class=m style="margin:8px 4px">این پنل فقط اطلاعات دانشجوهای شما را نشان می‌دهد و فقط می‌خواند. برای تغییر اطلاعات با مدیر در تماس باشید.</div>`
- :syncAdmin()+`<div class=row style="margin:0 14px"><button class=a onclick="act(openInv)">لینک‌های دعوت معرف‌ها</button></div>`;
+ :syncAdmin()+`<div class=row style="margin:0 14px"><button class=a onclick="act(openInv)">لینک‌های دعوت معرف‌ها</button></div><div class=row style="margin:10px 14px 0"><button class=a onclick="act(openWel)">پیام‌های خوشامد</button></div>`;
 async function reload(){toast('در حال دریافت…');await(S.pid?loadPortal():loadAll());toast('به‌روز شد ✓');go()}
 async function boot(){try{
  const inv=location.hash.match(/^#i=([0-9a-f]{12})\.([A-Za-z0-9_-]{43})$/);
