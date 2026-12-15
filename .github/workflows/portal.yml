@@ -55,6 +55,10 @@ jobs:
           TG_DISPATCH_TOKEN: ${{ secrets.TG_DISPATCH_TOKEN }}
           TG_SEND_REPO: ${{ secrets.TG_SEND_REPO }}
           TG_BOT_USER: ${{ secrets.TG_BOT_USER }}
+          # ثبت فعالیت معرف‌ها (اختیاری): اگر هر سه مقدار نباشد، قابلیت خاموش می‌ماند. راه‌اندازی: LogRepo/README.md
+          LOG_SIGN_KEY: ${{ secrets.LOG_SIGN_KEY }}
+          LOG_DISPATCH_TOKEN: ${{ secrets.LOG_DISPATCH_TOKEN }}
+          LOG_REPO: ${{ secrets.LOG_REPO }}
       - name: save state
         if: steps.rp.outputs.changed == 'true'
         run: |

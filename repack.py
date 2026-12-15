@@ -19,6 +19,7 @@ import pubcrypto as pc
 STATE, OUT, WEL, LNK, TGC = Path("state"), Path("site/d"), Path("welcome"), Path("links"), Path("tg")
 TG_TTL = 14 * 86400      # اعتبار مجوز ارسال تلگرام؛ هر ۵ روز یک‌بار حتی بدون تغییر داده دوباره ساخته می‌شود
 TG_REFRESH = 5 * 86400
+LOG_TTL = 14 * 86400     # اعتبار مجوز ارسال لاگ (هر ۵ روز یک‌بار تازه می‌شود)
 
 
 def env(k, d=""):
@@ -158,15 +159,20 @@ def pack_files(src, obj, fuid, key, pid, tag) -> int:
 
 def load_links():
     """تنظیمات مدیریت لینک‌ها (از پنل مدیر): rot = {uid: شماره‌ی درخواست تعویض کلید}، off = معرف‌های غیرفعال موقت.
+    lf = شماره‌ی «درخواست ارسال فوری لاگ» از پنل مدیر/برنامه (هر معرف در اولین باز کردن پنل، لاگش را می‌فرستد).
     اگر فایل هست ولی خوانده نشد، اجرا متوقف می‌شود (نسخه‌ی قبلی سایت می‌ماند)؛ وگرنه معرفِ غیرفعال بی‌صدا فعال می‌شد."""
     f = LNK / "config.enc"
     if not f.exists():
-        return {}, set()
+        return {}, set(), 0
     try:
         c = json.loads(wopen("links:cfg", f.read_bytes()))
     except Exception as e:
         raise SystemExit(f"links/config.enc خوانده نشد ({type(e).__name__}); برای امنیت اجرا متوقف شد.")
-    return {str(u): v for u, v in (c.get("rot") or {}).items()}, {str(u) for u in (c.get("off") or [])}
+    try:
+        lf = int(c.get("lf") or 0)
+    except (TypeError, ValueError):
+        lf = 0
+    return {str(u): v for u, v in (c.get("rot") or {}).items()}, {str(u) for u in (c.get("off") or [])}, lf
 
 
 def load_tg():
@@ -192,6 +198,17 @@ def tg_block(uid, ums_uid, chat):
             "t": {"u": uid, "m": ums_uid, "c": chat, "x": x, "s": sig}}
 
 
+def log_enabled() -> bool:
+    return all(env(k) for k in ("LOG_SIGN_KEY", "LOG_DISPATCH_TOKEN", "LOG_REPO"))
+
+
+def log_block(uid):
+    """بخش lg داخل data.bin یک معرف: مجوز امضاشده برای فرستادن لاگ به مخزن لاگ (workflow_dispatch)."""
+    x = int(time.time()) + LOG_TTL
+    sig = hmac.new(env("LOG_SIGN_KEY").encode(), f"{uid}|{x}".encode(), hashlib.sha256).hexdigest()
+    return {"repo": env("LOG_REPO"), "tok": env("LOG_DISPATCH_TOKEN"), "u": uid, "x": x, "s": sig}
+
+
 def flag(changed: bool):
     if env("GITHUB_OUTPUT"):
         Path(env("GITHUB_OUTPUT")).open("a").write(f"changed={'true' if changed else 'false'}\n")
@@ -207,7 +224,7 @@ def main() -> int:
     sha, sf = src.head(), STATE / "state.json"
     tg_ids = load_tg()
     old = json.loads(sf.read_text()) if sf.exists() else {}
-    fresh = not tg_ids or time.time() - float(old.get("t") or 0) < TG_REFRESH
+    fresh = not (tg_ids or log_enabled()) or time.time() - float(old.get("t") or 0) < TG_REFRESH
     if not force and not rotate and old.get("sha") == sha and fresh:
         print("داده‌ی مخزن تغییری نکرده؛ کاری لازم نیست.")
         flag(False)
@@ -221,7 +238,7 @@ def main() -> int:
             ums_of.setdefault(a["uid"], a["ums_uid"])
     kf = STATE / "keys.enc"
     keys = pc.decrypt_json(MK, "portal-keys", kf.read_bytes()).get("advisors", {}) if kf.exists() else {}
-    lk_rot, lk_off = load_links()
+    lk_rot, lk_off, lk_flush = load_links()
     for uid, name in names.items():
         rot = "all" in rotate or uid in rotate or (name and name in rotate)
         want = lk_rot.get(uid)  # درخواست تعویض از پنل مدیر؛ تا وقتی rot ثبت‌شده‌ی کلید با آن برابر نشده، کلید عوض می‌شود
@@ -261,6 +278,10 @@ def main() -> int:
                 print(f"⚠️ فایل علوم پزشکیِ معرف «{e['name']}» در مخزن نیست؛ رد شد.")
         if tg_ids.get(uid):
             obj["tg"] = tg_block(uid, ums_of.get(uid, ""), tg_ids[uid])
+        if log_enabled():
+            obj["lg"] = log_block(uid)
+            if lk_flush:
+                obj["lf"] = lk_flush
         w = welcome_for(uid, e["pid"], key, wl)
         if w is not None:
             obj["welcome"] = w
