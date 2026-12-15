@@ -50,6 +50,11 @@ jobs:
           DATA_BRANCH: main
           ROTATE: ${{ inputs.rotate }}
           FORCE: ${{ github.event_name != 'schedule' && '1' || '' }}
+          # ارسال به تلگرام (اختیاری): اگر هر چهار مقدار نباشد، قابلیت خاموش می‌ماند
+          TG_SIGN_KEY: ${{ secrets.TG_SIGN_KEY }}
+          TG_DISPATCH_TOKEN: ${{ secrets.TG_DISPATCH_TOKEN }}
+          TG_SEND_REPO: ${{ secrets.TG_SEND_REPO }}
+          TG_BOT_USER: ${{ secrets.TG_BOT_USER }}
       - name: save state
         if: steps.rp.outputs.changed == 'true'
         run: |

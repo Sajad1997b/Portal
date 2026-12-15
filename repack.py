@@ -16,7 +16,9 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 import pubcrypto as pc
 
-STATE, OUT, WEL, LNK = Path("state"), Path("site/d"), Path("welcome"), Path("links")
+STATE, OUT, WEL, LNK, TGC = Path("state"), Path("site/d"), Path("welcome"), Path("links"), Path("tg")
+TG_TTL = 14 * 86400      # اعتبار مجوز ارسال تلگرام؛ هر ۵ روز یک‌بار حتی بدون تغییر داده دوباره ساخته می‌شود
+TG_REFRESH = 5 * 86400
 
 
 def env(k, d=""):
@@ -167,6 +169,29 @@ def load_links():
     return {str(u): v for u, v in (c.get("rot") or {}).items()}, {str(u) for u in (c.get("off") or [])}
 
 
+def load_tg():
+    """آیدی عددی تلگرام معرف‌ها (از پنل مدیر) + تنظیمات ارسال. {} = قابلیت خاموش است.
+    خطا فقط قابلیت را خاموش می‌کند (چیزی را بازتر نمی‌کند)، پس اجرا متوقف نمی‌شود."""
+    need = [env(k) for k in ("TG_SIGN_KEY", "TG_DISPATCH_TOKEN", "TG_SEND_REPO", "TG_BOT_USER")]
+    f = TGC / "config.enc"
+    if not all(need) or not f.exists():
+        return {}
+    try:
+        ids = json.loads(wopen("tg:cfg", f.read_bytes())).get("ids") or {}
+    except Exception as e:
+        print("⚠️ آیدی‌های تلگرام خوانده نشد:", type(e).__name__)
+        return {}
+    return {str(u): int(c) for u, c in ids.items() if re.fullmatch(r"\d{5,15}", str(c))}
+
+
+def tg_block(uid, ums_uid, chat):
+    """بخش tg داخل data.bin یک معرف: مجوز امضاشده + اطلاعات لازم برای شروع workflow ارسال."""
+    x = int(time.time()) + TG_TTL
+    sig = hmac.new(env("TG_SIGN_KEY").encode(), f"{uid}|{ums_uid}|{chat}|{x}".encode(), hashlib.sha256).hexdigest()
+    return {"repo": env("TG_SEND_REPO"), "tok": env("TG_DISPATCH_TOKEN"), "bot": env("TG_BOT_USER").lstrip("@"),
+            "t": {"u": uid, "m": ums_uid, "c": chat, "x": x, "s": sig}}
+
+
 def flag(changed: bool):
     if env("GITHUB_OUTPUT"):
         Path(env("GITHUB_OUTPUT")).open("a").write(f"changed={'true' if changed else 'false'}\n")
@@ -180,7 +205,10 @@ def main() -> int:
     rotate = {x.strip() for x in env("ROTATE").split(",") if x.strip()}
     STATE.mkdir(exist_ok=True)
     sha, sf = src.head(), STATE / "state.json"
-    if not force and not rotate and sf.exists() and json.loads(sf.read_text()).get("sha") == sha:
+    tg_ids = load_tg()
+    old = json.loads(sf.read_text()) if sf.exists() else {}
+    fresh = not tg_ids or time.time() - float(old.get("t") or 0) < TG_REFRESH
+    if not force and not rotate and old.get("sha") == sha and fresh:
         print("داده‌ی مخزن تغییری نکرده؛ کاری لازم نیست.")
         flag(False)
         return 0
@@ -231,6 +259,8 @@ def main() -> int:
                 print(f"  علوم پزشکی: {len(obj['ums']['students'])} دانشجو، {n_u} فایل")
             except requests.HTTPError:
                 print(f"⚠️ فایل علوم پزشکیِ معرف «{e['name']}» در مخزن نیست؛ رد شد.")
+        if tg_ids.get(uid):
+            obj["tg"] = tg_block(uid, ums_of.get(uid, ""), tg_ids[uid])
         w = welcome_for(uid, e["pid"], key, wl)
         if w is not None:
             obj["welcome"] = w
@@ -240,7 +270,7 @@ def main() -> int:
     blob = pc.encrypt_json(MK, "portal-keys", {"advisors": keys})
     kf.write_bytes(blob)
     write("keys.enc", blob)
-    sf.write_text(json.dumps({"sha": sha}))
+    sf.write_text(json.dumps({"sha": sha, "t": time.time()}))
     flag(True)
     return 0
 

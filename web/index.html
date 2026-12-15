@@ -111,6 +111,11 @@ html[data-theme=dark] .wc{background-color:#1a2342}
 html[data-theme=dark] .st.g{color:#5fd68e}html[data-theme=dark] .st.o{color:#ffb454}html[data-theme=dark] .st.b{color:#9db6ff}
 .pn{display:block;font-size:24px;font-weight:800;line-height:1.5}
 .f .v.ra{text-align:right}
+#tbar{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:14px;right:14px;max-width:520px;margin:0 auto;z-index:6;display:none;gap:6px;border-radius:30px;padding:6px}
+#tbar button{flex:1;width:auto;min-height:58px;padding:6px 10px;border:0;border-radius:24px;font-size:15px;box-shadow:none}
+#tbar .nx{background:rgba(63,107,255,.14);color:var(--tx)}
+#tbar .sd{background:linear-gradient(180deg,#2fd1bd,var(--tl2));color:#fff}
+.ic.t{background:var(--field)}.ic.t.on{background:linear-gradient(180deg,#5b86ff,var(--ac2));color:#fff;border-color:rgba(255,255,255,.45)}
 </style></head><body>
 <header><img src="icon-192.png" alt=""><b id="h">پـایـان‌یــار</b><span id="bk" onclick="back()">→ بازگشت</span>
 <button id="th" onclick="toggleTheme()" aria-label="تغییر تم روز و شب" title="تم روز / شب"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></header>
@@ -121,6 +126,7 @@ html[data-theme=dark] .st.g{color:#5fd68e}html[data-theme=dark] .st.o{color:#ffb
 <button data-t="adv" onclick="V={t:'home'};go()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>معرف‌ها</button>
 <button data-t="sync" onclick="V={t:'sync'};go()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4M4 5v3h3M4 13a8 8 0 0 0 14 4M20 19v-3h-3"/></svg>تنظیمات</button>
 </nav>
+<div id="tbar" class="glass"><button class="nx" onclick="tbNext()">انتخاب فایل بعدی (<span id="tn">0</span>)</button><button class="sd" onclick="act(tbSend)">ارسال</button></div>
 <div id="wm" role="dialog" aria-modal="true"></div>
 <div id="gt" role="dialog" aria-modal="true"></div>
 <script>
@@ -243,7 +249,7 @@ async function act(f,...a){try{await f(...a)}catch(e){toast(e.message||String(e)
 function back(){V=V.back||{t:S&&S.pid?'list':'home'};go()}
 function go(){if(U=='ums'&&!hasUms())U='arak';const a=$('#app');document.body.classList.toggle('one',AD().length<2);const at=document.querySelector('nav [data-t=adv]');if(at)at.style.display=S&&S.pid?'none':'';$('#nav').style.display=MK?'flex':'none';$('#bk').style.display=V.back?'inline':'none';$('#h').textContent=V.title||APP;
  const tb={list:'list',stu:'list',uni:'list',home:'adv',adv:'adv',sync:'sync',inv:'sync',wel:'sync',welset:'sync'}[V.t];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tb));
- if(!MK&&V.t!='setup'&&V.t!='lock')return;if(OFF&&S&&S.pid){$('#nav').style.display='none';$('#bk').style.display='none';a.innerHTML=`<div class=hero><img src=icon-512.png alt=""><h2>دسترسی موقتاً بسته است</h2><div class=m>دسترسی شما به پنل فعلاً غیرفعال شده است. برای اطلاعات بیشتر با مدیر در تماس باشید.</div></div><div class=row><button class=p onclick="act(reload)">دریافت مجدد</button></div>`;return}CP=[];a.innerHTML=({setup,lock,list,stu,uni,home,adv:home,sync,inv,wel,welset})[V.t]();if(V.t=='sync')a.insertAdjacentHTML('beforeend',`<div class=m style="margin:14px 4px">نسخه‌ی پنل: <span dir=ltr>${esc(BUILD.startsWith('__')?'dev':BUILD)}</span></div>`);if(V.t=='list')rows();if(V.t=='stu')phScan();if((V.t!='list'||V.reset)&&!V.keep)scrollTo(0,0);V.reset=0;V.keep=0}
+ if(!MK&&V.t!='setup'&&V.t!='lock')return;if(OFF&&S&&S.pid){$('#nav').style.display='none';$('#bk').style.display='none';a.innerHTML=`<div class=hero><img src=icon-512.png alt=""><h2>دسترسی موقتاً بسته است</h2><div class=m>دسترسی شما به پنل فعلاً غیرفعال شده است. برای اطلاعات بیشتر با مدیر در تماس باشید.</div></div><div class=row><button class=p onclick="act(reload)">دریافت مجدد</button></div>`;return}CP=[];a.innerHTML=({setup,lock,list,stu,uni,home,adv:home,sync,inv,wel,welset,tgi})[V.t]();if(V.t=='sync')a.insertAdjacentHTML('beforeend',`<div class=m style="margin:14px 4px">نسخه‌ی پنل: <span dir=ltr>${esc(BUILD.startsWith('__')?'dev':BUILD)}</span></div>`);if(V.t=='list')rows();if(V.t=='stu')phScan();if((V.t!='list'||V.reset)&&!V.keep)scrollTo(0,0);V.reset=0;V.keep=0;tbUpd()}
 const setup=()=>`<div class=hero><img src=icon-512.png alt=""><h2>${APP}</h2><div class=m>پنل مرورگر برای دیدن اطلاعات و فایل‌های دانشجوها (فقط خواندن)</div></div><div class=c>
 <label style="margin-top:0">آدرس مخزن گیت‌هاب</label><input id=r dir=ltr placeholder="user/repo" autocapitalize=off autocomplete=off>
 <label>توکن گیت‌هاب (Read-only کافی است)</label><input id=k dir=ltr type=password autocomplete=off>
@@ -256,6 +262,21 @@ async function connect(){S={repo:$('#r').value,token:$('#k').value.trim(),mk:$('
 const stc=v=>{const t=String(v||'').replace(/\u200c/g,'').trim();return t=='صحافی تکمیل'?'g':t=='صحافی انجام نشده'?'o':t.startsWith('فرمهای قبل')?'b':'n'};
 const stHtml=v=>String(v||'').trim()?`<span class="st ${stc(v)}">${esc(String(v).trim())}</span>`:'';
 const RA=new Set(['name_fa','father_name','student_no','faculty','field_of_study','major','title_fa','supervisor1','supervisor2','consultant1','consultant2','gpa']);
+// ---- دریافت در تلگرام (معرف): انتخاب چند فایل ← نوار پایین ← شروع workflow ارسال (مخزن جدا)
+let TGI=null;const SEL=new Map(),TG_MAX=20;let TBON=false;
+const skey=(a,s,k,f)=>a.uni+'|'+s.row+'|'+k+'|'+f.e;
+function tbUpd(){const b=$('#tbar'),on=!!(TGI&&SEL.size&&TBON&&MK);b.style.display=on?'flex':'none';
+ if(on){$('#nav').style.display='none';$('#tn').textContent=SEL.size.toLocaleString('fa-IR')}else $('#nav').style.display=MK?'flex':'none'}
+function tgSel(n){const{a,s,k,f}=FL[n],key=skey(a,s,k,f);
+ if(SEL.has(key))SEL.delete(key);else{if(SEL.size>=TG_MAX)return toast('در هر ارسال حداکثر '+TG_MAX.toLocaleString('fa-IR')+' فایل',3500);SEL.set(key,{u:a.uni,r:+s.row,k,e:f.e})}
+ TBON=SEL.size>0;const on=SEL.has(key),b=$('#tg'+n);if(b){b.classList.toggle('on',on);b.textContent=on?'✓ انتخاب شد':'دریافت در تلگرام'}tbUpd()}
+function tbNext(){TBON=false;tbUpd();back()}
+async function tbSend(){const t=TGI;if(!t||!SEL.size)return;const n=SEL.size,req={t:t.t,f:[...SEL.values()]};TBON=false;tbUpd();
+ try{const r=await fetch('https://api.github.com/repos/'+t.repo+'/actions/workflows/send.yml/dispatches',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+t.tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{req:JSON.stringify(req)}})});
+  if(!r.ok)throw Error({401:'مجوز ارسال منقضی یا نامعتبر است؛ «دریافت مجدد» را بزنید',403:'مجوز ارسال اجازه‌ی کافی ندارد؛ به مدیر خبر دهید',404:'سرویس ارسال پیدا نشد؛ به مدیر خبر دهید',422:'درخواست پذیرفته نشد؛ «دریافت مجدد» را بزنید و دوباره تلاش کنید'}[r.status]||'خطای گیت‌هاب '+r.status);
+  SEL.clear();if(V.t=='stu'){V.keep=1;go()}else tbUpd();
+  toast('درخواست ارسال '+n.toLocaleString('fa-IR')+' فایل ثبت شد؛ حدود ۳ دقیقه دیگر در تلگرام دریافت می‌کنید. اگر نرسید، ابتدا ربات @'+t.bot+' را Start کنید.',16000)}
+ catch(e){TBON=true;tbUpd();toast(e.message||'ارسال ثبت نشد',7000)}}
 const all=(a,arch)=>(arch?a.archive:a.students).map(s=>({s,a,arch}));
 function list(){const ar=V.arch?1:0,so=V.so||'new';return uniSeg()+`<input id=q type=search placeholder="جستجو: نام، شماره دانشجویی، عنوان، استاد…" value="${esc(V.q)}" oninput="V.q=this.value;rows()">
 <div class=seg><button class="${ar?'':'on'}" onclick="V.arch=0;V.ff='';V.reset=1;go()">فعال</button><button class="${ar?'on':''}" onclick="V.arch=1;V.ff='';V.reset=1;go()">آرشیو</button></div>
@@ -289,7 +310,7 @@ function stu(){const x=L[V.i];if(!x)return'<div class=empty>پیدا نشد</div
    return`<div class=f><span>${esc(f.label)}</span><span class="v${RA.has(f.key)?' ra':''}">${f.secret&&!open?'••••••••':esc(v)}</span>${f.secret&&!open?`<button class="ic" onclick="rev('${rk}')">نمایش</button>`:`<button class="ic" onclick="cp(${n})">کپی</button>`}</div>`}).join('')+'</div>'});
  FL=[];const fl=s.files||{};const ks=Object.keys(fl);
  if(ks.length){out+='<div class=g>فایل‌ها</div><div class=c>';ks.forEach(k=>fl[k].forEach(f=>{FL.push({a,s,k,f});const n=FL.length-1,img=!EXT[f.e];
-  out+=`<div class=f><span style="flex:1">${esc(KIND[k]||k)}<div class=m>${esc(EXT[f.e]||f.e.toUpperCase())} · ${fsize(f.s)} · ${fdate(f.t)}</div></span><button class="ic a" id=fb${n} onclick="act(getf,${n})">${img?'نمایش':'دانلود'}</button></div>`}));out+='</div>'}
+  out+=`<div class=f><span style="flex:1">${esc(KIND[k]||k)}<div class=m>${esc(EXT[f.e]||f.e.toUpperCase())} · ${fsize(f.s)} · ${fdate(f.t)}</div></span><button class="ic a" id=fb${n} onclick="act(getf,${n})">${img?'نمایش':'دانلود'}</button>${TGI?`<button class="ic t${SEL.has(skey(a,s,k,f))?' on':''}" id=tg${n} onclick="tgSel(${n})">${SEL.has(skey(a,s,k,f))?'✓ انتخاب شد':'دریافت در تلگرام'}</button>`:''}</div>`}));out+='</div>'}
  return out}
 function rev(k){R[k]=Date.now()+10000;go();setTimeout(()=>{delete R[k];if(V.t=='stu')go()},10100)}
 async function cp(n){try{await navigator.clipboard.writeText(CP[n]);toast('کپی شد',1500)}catch{toast('کپی ممکن نشد',3000)}}
@@ -317,7 +338,7 @@ const REQ_URL='';// لینک دریافت‌کننده‌ی درخواست اف�
 const PB=async info=>subtle.importKey('raw',await hkdf(b64u(S.key),info),'AES-GCM',false,['decrypt']);
 async function pdec(info,buf){const u=new Uint8Array(buf);try{return new Uint8Array(await subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await PB(info),u.slice(12)))}catch{throw Error('رمزگشایی ممکن نشد (لینک دعوت اشتباه یا باطل‌شده است)')}}
 async function loadPortal(){const r=await fetch(`d/${S.pid}/data.bin`,{cache:'no-store'});if(!r.ok)throw Error(r.status==404?'لینک دعوت معتبر نیست یا باطل شده است':'خطای دریافت '+r.status);
- OFF=0;const o=JSON.parse(dec.decode(await pdec('data',await r.arrayBuffer())));if(o.disabled){OFF=1;ADV=[];WM=undefined;ERR=[];INFO.at=null;MK=true;return}WM=o.welcome;ADV=[{uid:S.pid,uni:'arak',name:o.advisor||'',students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}}];if(o.ums)ADV.push({uid:S.pid+'.ums',adv:S.pid,uni:'ums',name:o.advisor||'',students:o.ums.students||[],archive:o.ums.archive||[],layout:o.ums.layout||{groups:[]},alayout:{groups:[]}});ERR=[];INFO.at=null;MK=true}
+ OFF=0;TGI=null;SEL.clear();TBON=false;const o=JSON.parse(dec.decode(await pdec('data',await r.arrayBuffer())));if(o.disabled){OFF=1;ADV=[];WM=undefined;ERR=[];INFO.at=null;MK=true;return}WM=o.welcome;TGI=o.tg||null;ADV=[{uid:S.pid,uni:'arak',name:o.advisor||'',students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}}];if(o.ums)ADV.push({uid:S.pid+'.ums',adv:S.pid,uni:'ums',name:o.advisor||'',students:o.ums.students||[],archive:o.ums.archive||[],layout:o.ums.layout||{groups:[]},alayout:{groups:[]}});ERR=[];INFO.at=null;MK=true}
 //</portal>
 // ===== مدیریت پیام‌های خوشامد (فقط مدیر) =====
 // پیام‌ها با MASTER_KEY رمز می‌شوند و در مخزن همین پنل (پوشه‌ی welcome/) ذخیره می‌شوند؛ ورک‌فلو portal آن‌ها را برای هر معرف بازرمز و منتشر می‌کند.
@@ -399,6 +420,23 @@ async function wconn(){const r=$('#wr').value.trim().replace(/^(https?:\/\/)?(ww
  try{await saveS();toast('ذخیره شد ✓',2500)}catch{toast('ذخیره‌ی دائمی ممکن نشد؛ تا بستن برنامه معتبر است',5000)}
  W={ok:0,msgs:[],imgs:{},sha:null,dirty:0};await(WNEXT||openWel)()}
 async function wforget(){if(!confirm('توکن نوشتن از این گوشی حذف شود؟'))return;delete S.pt;delete S.pr;W={ok:0,msgs:[],imgs:{},sha:null,dirty:0};try{await saveS()}catch{}V={t:'sync'};go()}
+// ---- آیدی عددی تلگرام معرف‌ها (پنل مدیر): رمزشده در tg/config.enc؛ workflow portal با push مجوز ارسال را برای هر معرف می‌سازد
+let TG={ok:0,ids:{},sha:null};
+const dig=v=>String(v||'').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'');
+async function openTg(){WNEXT=openTg;if(!S.pr||!S.pt){V={t:'welset',back:{t:'sync'},title:'اتصال برای ذخیره‌ی آیدی‌ها'};return go()}
+ toast('در حال دریافت…');const r=await fetch('d/keys.enc',{cache:'no-store'});if(!r.ok)throw Error('فایل کلیدها هنوز ساخته نشده؛ ورک‌فلو portal را یک بار اجرا کنید');
+ const o=JSON.parse(dec.decode(await fdec(MK,'portal-keys',new Uint8Array(await r.arrayBuffer()))));INV=Object.values(o.advisors).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+ TG={ok:1,ids:{},sha:null};const g=await ghw('/contents/tg/config.enc',{soft:1});
+ if(g){TG.sha=g.sha;TG.ids=JSON.parse(dec.decode(await wopen('tg:cfg',b64u(g.content.replace(/\s/g,'')))) ).ids||{}}
+ V={t:'tgi',back:{t:'sync'},title:'آیدی تلگرام معرف‌ها'};go()}
+const tgSet=(i,v)=>{const d=dig(v),u=INV[i].uid;if(d)TG.ids[u]=d;else delete TG.ids[u]};
+async function tgSave(){for(const [u,c] of Object.entries(TG.ids))if(!/^\d{5,15}$/.test(c)){const a=INV.find(x=>x.uid==u);throw Error('آیدی «'+(a?a.name:u)+'» باید فقط عدد (۵ تا ۱۵ رقم) باشد')}
+ const body={message:'tg config',content:toB64(await wseal('tg:cfg',enc.encode(JSON.stringify({v:1,ids:TG.ids}))))};if(TG.sha)body.sha=TG.sha;
+ toast('در حال ذخیره…',20000);const r=await ghw('/contents/tg/config.enc',{method:'PUT',body:JSON.stringify(body)});TG.sha=r.content.sha;
+ toast('ثبت شد ✓ ورک‌فلو شروع می‌شود؛ ۱ تا ۳ دقیقه بعد دکمه‌ی «دریافت در تلگرام» برای معرف‌های دارای آیدی فعال می‌شود',9000)}
+const tgi=()=>`<div class=m style="margin:0 4px 10px">آیدی عددی تلگرام هر معرف را وارد کنید (مثلاً با ربات <span dir=ltr>@userinfobot</span> گرفته می‌شود). معرف باید قبلاً ربات ارسال را Start کرده باشد. معرفی که آیدی ندارد دکمه‌ی دریافت در تلگرام را نمی‌بیند. فقط به همین آیدی فایل می‌رسد.</div>`
+ +INV.map((a,i)=>`<div class=c><div class=r><b>${esc(a.name||'بدون نام')}</b></div><input dir=ltr inputmode=numeric placeholder="آیدی عددی تلگرام" value="${esc(TG.ids[a.uid]||'')}" oninput="tgSet(${i},this.value)" autocomplete=off></div>`).join('')
+ +'<div class=row><button class=p onclick="act(tgSave)">ذخیره و انتشار</button></div>';
 let INV=[],LK={ok:0,cfg:{rot:{},off:[]},sha:null};
 // ---- مدیریت لینک‌ها: تنظیمات رمزشده در links/config.enc ذخیره می‌شود؛ ورک‌فلو portal با push اجرا می‌شود و کلیدها/داده‌ها را مطابق آن می‌سازد
 async function loadLk(){LK={ok:0,cfg:{rot:{},off:[]},sha:null};if(!(S.pr&&S.pt))return;
@@ -432,7 +470,7 @@ const sync=()=>S.pid?`<div class=c>معرف: <b>${esc(ADV[0].name)}</b><br>دا�
 <div class=row><button class=p onclick="act(reload)">دریافت مجدد</button></div>${REQ_URL?`<div class=row><button class=a onclick="reqNew()">درخواست افزودن دانشجوی جدید</button></div>`:''}
 <div class=row><button onclick="if(confirm('اتصال این گوشی پاک شود؟'))kv('del','cfg').then(()=>location.reload())">پاک کردن اتصال از این گوشی</button></div></div>
 <div class=m style="margin:8px 4px">این پنل فقط اطلاعات دانشجوهای شما را نشان می‌دهد و فقط می‌خواند. برای تغییر اطلاعات با مدیر در تماس باشید.</div>`
- :syncAdmin()+`<div class=row style="margin:0 14px"><button class=a onclick="act(openInv)">لینک‌های دعوت معرف‌ها</button></div><div class=row style="margin:10px 14px 0"><button class=a onclick="act(openWel)">پیام‌های خوشامد</button></div>`;
+ :syncAdmin()+`<div class=row style="margin:0 14px"><button class=a onclick="act(openInv)">لینک‌های دعوت معرف‌ها</button></div><div class=row style="margin:10px 14px 0"><button class=a onclick="act(openWel)">پیام‌های خوشامد</button></div><div class=row style="margin:10px 14px 0"><button class=a onclick="act(openTg)">آیدی تلگرام معرف‌ها</button></div>`;
 async function reload(){toast('در حال دریافت…');await(S.pid?loadPortal():loadAll());toast('به‌روز شد ✓');go()}
 async function boot(){try{
  const inv=location.hash.match(/^#i=([0-9a-f]{12})\.([A-Za-z0-9_-]{43})$/);
