@@ -248,8 +248,8 @@ let tt;function toast(m,ms=3500){const t=$('#t');t.textContent=m;t.style.display
 async function act(f,...a){try{await f(...a)}catch(e){toast(e.message||String(e),6000)}}
 function back(){V=V.back||{t:S&&S.pid?'list':'home'};go()}
 function go(){if(U=='ums'&&!hasUms())U='arak';const a=$('#app');document.body.classList.toggle('one',AD().length<2);const at=document.querySelector('nav [data-t=adv]');if(at)at.style.display=S&&S.pid?'none':'';$('#nav').style.display=MK?'flex':'none';$('#bk').style.display=V.back?'inline':'none';$('#h').textContent=V.title||APP;
- const tb={list:'list',stu:'list',uni:'list',home:'adv',adv:'adv',sync:'sync',inv:'sync',wel:'sync',welset:'sync'}[V.t];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tb));
- if(!MK&&V.t!='setup'&&V.t!='lock')return;if(OFF&&S&&S.pid){$('#nav').style.display='none';$('#bk').style.display='none';a.innerHTML=`<div class=hero><img src=icon-512.png alt=""><h2>دسترسی موقتاً بسته است</h2><div class=m>دسترسی شما به پنل فعلاً غیرفعال شده است. برای اطلاعات بیشتر با مدیر در تماس باشید.</div></div><div class=row><button class=p onclick="act(reload)">دریافت مجدد</button></div>`;return}CP=[];CL=[];a.innerHTML=({setup,lock,list,stu,uni,home,adv:home,sync,inv,wel,welset,tgi})[V.t]();if(V.t=='sync')a.insertAdjacentHTML('beforeend',`<div class=m style="margin:14px 4px">نسخه‌ی پنل: <span dir=ltr>${esc(BUILD.startsWith('__')?'dev':BUILD)}</span></div>`);if(V.t=='list')rows();if(V.t=='stu')phScan();if((V.t!='list'||V.reset)&&!V.keep)scrollTo(0,0);V.reset=0;V.keep=0;tbUpd();lgView()}
+ const tb={list:'list',stu:'list',uni:'list',home:'adv',adv:'adv',sync:'sync',inv:'sync',wel:'sync',welset:'sync',lgs:'sync',lgv:'sync',lgset:'sync'}[V.t];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tb));
+ if(!MK&&V.t!='setup'&&V.t!='lock')return;if(OFF&&S&&S.pid){$('#nav').style.display='none';$('#bk').style.display='none';a.innerHTML=`<div class=hero><img src=icon-512.png alt=""><h2>دسترسی موقتاً بسته است</h2><div class=m>دسترسی شما به پنل فعلاً غیرفعال شده است. برای اطلاعات بیشتر با مدیر در تماس باشید.</div></div><div class=row><button class=p onclick="act(reload)">دریافت مجدد</button></div>`;return}CP=[];CL=[];a.innerHTML=({setup,lock,list,stu,uni,home,adv:home,sync,inv,wel,welset,tgi,lgs,lgv,lgset})[V.t]();if(V.t=='sync')a.insertAdjacentHTML('beforeend',`<div class=m style="margin:14px 4px">نسخه‌ی پنل: <span dir=ltr>${esc(BUILD.startsWith('__')?'dev':BUILD)}</span></div>`);if(V.t=='list')rows();if(V.t=='stu')phScan();if((V.t!='list'||V.reset)&&!V.keep)scrollTo(0,0);V.reset=0;V.keep=0;tbUpd();lgView()}
 const setup=()=>`<div class=hero><img src=icon-512.png alt=""><h2>${APP}</h2><div class=m>پنل مرورگر برای دیدن اطلاعات و فایل‌های دانشجوها (فقط خواندن)</div></div><div class=c>
 <label style="margin-top:0">آدرس مخزن گیت‌هاب</label><input id=r dir=ltr placeholder="user/repo" autocapitalize=off autocomplete=off>
 <label>توکن گیت‌هاب (Read-only کافی است)</label><input id=k dir=ltr type=password autocomplete=off>
@@ -478,6 +478,49 @@ async function tgSave(){for(const [u,c] of Object.entries(TG.ids))if(!/^\d{5,15}
 const tgi=()=>`<div class=m style="margin:0 4px 10px">آیدی عددی تلگرام هر معرف را وارد کنید (مثلاً با ربات <span dir=ltr>@userinfobot</span> گرفته می‌شود). معرف باید قبلاً ربات ارسال را Start کرده باشد. معرفی که آیدی ندارد دکمه‌ی دریافت در تلگرام را نمی‌بیند. فقط به همین آیدی فایل می‌رسد.</div>`
  +INV.map((a,i)=>`<div class=c><div class=r><b>${esc(a.name||'بدون نام')}</b></div><input dir=ltr inputmode=numeric placeholder="آیدی عددی تلگرام" value="${esc(TG.ids[a.uid]||'')}" oninput="tgSet(${i},this.value)" autocomplete=off></div>`).join('')
  +'<div class=row><button class=p onclick="act(tgSave)">ذخیره و انتشار</button></div>';
+// ---- گزارش فعالیت معرف‌ها (پنل مدیر): لاگ‌ها رمزشده در «مخزن لاگ» (Private) هستند؛ با توکن فقط‌خواندنی همان مخزن + MASTER_KEY خوانده می‌شوند
+let LGD={},LGE={};
+async function ghl(uid){const r=await fetch('https://api.github.com/repos/'+S.lr+'/contents/logs/'+encodeURIComponent(uid)+'.enc',{cache:'no-store',headers:{Authorization:'Bearer '+S.lt,Accept:'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'}});
+ if(r.status==404)return null;
+ if(!r.ok)throw Error({401:'توکن لاگ نامعتبر یا منقضی است',403:'توکن لاگ دسترسی کافی ندارد',404:'مخزن لاگ پیدا نشد'}[r.status]||'خطای گیت‌هاب '+r.status);
+ return JSON.parse(dec.decode(await wopen('logs:v1',new Uint8Array(await r.arrayBuffer()))))}
+async function openLgs(){if(!(S.lr&&S.lt)){V={t:'lgset',back:{t:'sync'},title:'اتصال به مخزن لاگ'};return go()}
+ toast('در حال دریافت…');const r=await fetch('d/keys.enc',{cache:'no-store'});if(!r.ok)throw Error('فایل کلیدها هنوز ساخته نشده؛ ورک‌فلو portal را یک بار اجرا کنید');
+ const o=JSON.parse(dec.decode(await fdec(MK,'portal-keys',new Uint8Array(await r.arrayBuffer()))));INV=Object.values(o.advisors).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+ LGD={};LGE={};let i=0;await Promise.all([0,1,2,3].map(async()=>{while(i<INV.length){const a=INV[i++];try{LGD[a.uid]=await ghl(a.uid)}catch(e){LGE[a.uid]=e.message}}}));
+ V={t:'lgs',back:{t:'sync'},title:'گزارش فعالیت معرف‌ها'};$('#t').style.display='none';go()}
+async function lgConn(){const r=$('#lr').value.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//,'').replace(/\.git$|\/$/g,''),t=$('#lt').value.trim()||S.lt;
+ if(!/^[\w.-]+\/[\w.-]+$/.test(r)||!t)throw Error('مخزن را به شکل user/repo و توکن را وارد کنید');
+ const o={lr:S.lr,lt:S.lt};S.lr=r;S.lt=t;toast('بررسی دسترسی…');
+ try{const x=await fetch('https://api.github.com/repos/'+r,{cache:'no-store',headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}});if(!x.ok)throw Error(x.status==404||x.status==401?'مخزن پیدا نشد یا توکن معتبر نیست':'خطای گیت‌هاب '+x.status)}catch(e){S.lr=o.lr;S.lt=o.lt;throw e}
+ try{await saveS();toast('ذخیره شد ✓',2500)}catch{toast('ذخیره‌ی دائمی ممکن نشد؛ تا بستن برنامه معتبر است',5000)}
+ await openLgs()}
+async function lgForget(){if(!confirm('توکن مخزن لاگ از این گوشی حذف شود؟'))return;delete S.lr;delete S.lt;try{await saveS()}catch{}V={t:'sync'};go()}
+async function lgFlushAdm(){await loadLk();if(!LK.ok)return lkConn();await lkFlush()}
+const lgset=()=>`<div class=c><b>اتصال به مخزن لاگ</b><div class=m style="margin-top:6px">لاگ فعالیت معرف‌ها رمزشده در یک مخزن Private جدا نگه‌داری می‌شود (راه‌اندازی: <span dir=ltr>LogRepo/README.md</span>).</div>
+<label>مخزن لاگ (user/repo)</label><input id=lr dir=ltr value="${esc(S.lr||'')}" placeholder="user/panel-logs" autocapitalize=off autocomplete=off>
+<label>توکن خواندن</label><input id=lt dir=ltr type=password placeholder="${S.lt?'ذخیره شده؛ برای تغییر دوباره وارد کنید':''}" autocomplete=off>
+<div class=m style="margin-top:6px">توکن fine-grained فقط روی مخزن لاگ با <span dir=ltr>Contents: Read-only</span>. فقط روی همین گوشی و با قفل اثر انگشت ذخیره می‌شود.</div>
+<div class=row><button class=p onclick="act(lgConn)">ذخیره و ادامه</button></div>${S.lt?`<div class=row><button class=dng onclick="act(lgForget)">حذف توکن لاگ از این گوشی</button></div>`:''}</div>`;
+const lgAgo=ms=>{if(!ms)return'—';const d=Date.now()-ms,m=Math.floor(d/6e4);return m<60?(m<1?'همین الان':m.toLocaleString('fa-IR')+' دقیقه پیش'):m<1440?Math.floor(m/60).toLocaleString('fa-IR')+' ساعت پیش':Math.floor(m/1440).toLocaleString('fa-IR')+' روز پیش'};
+const lgDt=ms=>ms?new Date(ms).toLocaleString('fa-IR'):'—';
+function lgDevName(d){const u=d.ua||'',os=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS|Macintosh/.test(u)?'Mac':/Linux|X11/.test(u)?'Linux':(d.pl||'نامشخص'),
+ br=/Edg\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung Internet':/Firefox|FxiOS/.test(u)?'Firefox':/Chrome|CriOS/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'',m=(u.match(/Android [\d.]+; ([^;)]+)/)||[])[1];
+ return[os,m&&m.trim()!='K'?m.trim():'',br].filter(Boolean).join(' · ')}
+const LGK={conn:'🔌 اتصال',link:'🔗 اتصال جدید',view:'👁 مشاهده',student:'🎓 دانشجو',search:'🔎 جستجو',download:'⬇️ دانلود فایل',image:'🖼 نمایش عکس',tg:'✈️ تلگرام',reveal:'🔓 نمایش مقدار',copy:'📋 کپی',reload:'🔄 دریافت مجدد',unlink:'🗑 حذف اتصال'};
+function lgOpen(i){V={t:'lgv',u:INV[i].uid,back:{t:'lgs'},title:INV[i].name||'معرف'};go()}
+const lgs=()=>`<div class=m style="margin:0 4px 10px">کارهای خودِ معرف‌ها در پنل، آی‌پی و دستگاهشان. گوشی هر معرف حداکثر روزی یک‌بار لاگش را می‌فرستد؛ پس تا یک روز (یا بیشتر برای آفلاین‌ها) تأخیر طبیعی است.</div>`
+ +INV.map((a,i)=>{const d=LGD[a.uid],e=LGE[a.uid],devs=d?Object.values(d.devs||{}).sort((x,y)=>(y.last||0)-(x.last||0)):[],last=devs[0];
+  return`<div class=c ${d?`onclick="lgOpen(${i})"`:''}><div class=r><b>${esc(a.name||'بدون نام')}</b>${d?`<span class=chip>${(d.ev||[]).length.toLocaleString('fa-IR')} رویداد</span>`:''}</div>`
+  +(e?`<div class=neg style="margin-top:6px">${esc(e)}</div>`:d?`<div class=m style="margin-top:6px">آخرین دریافت: <b>${lgAgo(d.seen)}</b> · ${devs.length.toLocaleString('fa-IR')} دستگاه${last?`<br>آخرین آی‌پی: <span dir=ltr>${esc(last.ip||'—')}</span> · ${esc(lgDevName(last))}`:''}</div>`:'<div class=m style="margin-top:6px">هنوز چیزی نرسیده</div>')+`</div>`}).join('')
+ +(INV.length?'':'<div class=empty>معرفی نیست</div>')
+ +`<div class=row style="margin-top:6px"><button class=p onclick="act(openLgs)">بازخوانی</button></div><div class=row><button class=a onclick="act(lgFlushAdm)">درخواست ارسال فوری لاگ معرف‌ها</button></div><div class=row><button onclick="V={t:'lgset',back:{t:'lgs'},title:'اتصال به مخزن لاگ'};go()">تغییر مخزن / توکن</button></div>`;
+const lgv=()=>{const d=LGD[V.u];if(!d)return'<div class=empty>پیدا نشد</div>';const devs=Object.values(d.devs||{}).sort((x,y)=>(y.last||0)-(x.last||0)),ev=(d.ev||[]).slice().reverse().slice(0,400);
+ return`<div class=g>دستگاه‌ها و آی‌پی</div>`+devs.map(x=>{const prev=(x.iph||[]).slice(0,-1).slice(-4).map(z=>z[1]).reverse();
+  return`<div class=c><div class=r><b>${esc(lgDevName(x))}</b><span class=chip>${x.pwa?'برنامه‌ی نصب‌شده':'مرورگر'}</span></div>
+<div class=m style="margin-top:6px">آی‌پی فعلی: <b dir=ltr>${esc(x.ip||'—')}</b>${prev.length?`<br>قبلی‌ها: <span dir=ltr>${esc(prev.join('، '))}</span>`:''}<br>اولین اتصال (نصب): ${lgDt(x.first)}<br>آخرین اتصال: ${lgDt(x.last)} (${lgAgo(x.last)})<br>${esc(x.sc||'')} · ${esc(x.lg||'')} · ${esc(x.tz||'')} · نسخه <span dir=ltr>${esc(x.v||'')}</span></div></div>`}).join('')
+ +`<div class=g>رویدادها (${(d.ev||[]).length.toLocaleString('fa-IR')})</div><div class=c>`+ev.map(e=>`<div class=f style="align-items:flex-start"><span style="flex:1">${esc(LGK[e.k]||e.k)}<div class=m>${esc(e.x)}</div></span><span class=m style="white-space:nowrap">${lgDt(e.t)}</span></div>`).join('')+'</div>'
+ +((d.ev||[]).length>400?'<div class=empty>۴۰۰ رویداد آخر نمایش داده شد؛ همه‌ی لاگ در برنامه‌ی دسکتاپ هست</div>':'')};
 let INV=[],LK={ok:0,cfg:{rot:{},off:[]},sha:null};
 // ---- مدیریت لینک‌ها: تنظیمات رمزشده در links/config.enc ذخیره می‌شود؛ ورک‌فلو portal با push اجرا می‌شود و کلیدها/داده‌ها را مطابق آن می‌سازد
 async function loadLk(){LK={ok:0,cfg:{rot:{},off:[]},sha:null};if(!(S.pr&&S.pt))return;
@@ -511,8 +554,8 @@ function reqNew(){open(REQ_URL+encodeURIComponent('درخواست افزودن �
 const sync=()=>S.pid?`<div class=c>معرف: <b>${esc(ADV[0].name)}</b><br>دانشجوی فعال: <b>${cnt('arak','students').toLocaleString('fa-IR')}</b> · آرشیو: <b>${cnt('arak','archive').toLocaleString('fa-IR')}</b>${hasUms()?`<br>علوم پزشکی: <b>${cnt('ums','students').toLocaleString('fa-IR')}</b> دانشجو`:''}
 <div class=row><button class=p onclick="act(reload)">دریافت مجدد</button></div>${REQ_URL?`<div class=row><button class=a onclick="reqNew()">درخواست افزودن دانشجوی جدید</button></div>`:''}
 <div class=row><button onclick="act(unlinkConn)">پاک کردن اتصال از این گوشی</button></div></div>
-<div class=m style="margin:8px 4px">این پنل فقط اطلاعات دانشجوهای شما را نشان می‌دهد و فقط می‌خواند. برای تغییر اطلاعات با مدیر در تماس باشید.</div>${LGI?`<div class=m style="margin:8px 4px">برای امنیت، فعالیت شما در پنل (ورود، مشاهده، جستجو، دانلود، ارسال به تلگرام) و مشخصات دستگاه و آی‌پی شما برای مدیر ثبت می‌شود.</div>`:''}`
- :syncAdmin()+`<div class=row style="margin:0 14px"><button class=a onclick="act(openInv)">لینک‌های دعوت معرف‌ها</button></div><div class=row style="margin:10px 14px 0"><button class=a onclick="act(openWel)">پیام‌های خوشامد</button></div><div class=row style="margin:10px 14px 0"><button class=a onclick="act(openTg)">آیدی تلگرام معرف‌ها</button></div>`;
+<div class=m style="margin:8px 4px">این پنل فقط اطلاعات دانشجوهای شما را نشان می‌دهد و فقط می‌خواند. برای تغییر اطلاعات با مدیر در تماس باشید.</div>`
+ :syncAdmin()+`<div class=row style="margin:0 14px"><button class=a onclick="act(openInv)">لینک‌های دعوت معرف‌ها</button></div><div class=row style="margin:10px 14px 0"><button class=a onclick="act(openWel)">پیام‌های خوشامد</button></div><div class=row style="margin:10px 14px 0"><button class=a onclick="act(openTg)">آیدی تلگرام معرف‌ها</button></div><div class=row style="margin:10px 14px 0"><button class=a onclick="act(openLgs)">گزارش فعالیت معرف‌ها</button></div>`;
 async function reload(){toast('در حال دریافت…');await(S.pid?loadPortal():loadAll());if(S.pid){lg('reload','دریافت مجدد اطلاعات');lgFlushCheck().catch(()=>{})}toast('به‌روز شد ✓');go()}
 async function boot(){try{
  const inv=location.hash.match(/^#i=([0-9a-f]{12})\.([A-Za-z0-9_-]{43})$/);
