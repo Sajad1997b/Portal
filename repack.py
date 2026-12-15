@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 import pubcrypto as pc
 
 STATE, OUT, WEL, LNK, TGC = Path("state"), Path("site/d"), Path("welcome"), Path("links"), Path("tg")
+ADMIN_TG = "_admin"  # کلید آیدی تلگرام مدیر داخل tg/config.enc (معرف‌ها uid تصادفی دارند و با آن قاطی نمی‌شود)
 TG_TTL = 14 * 86400      # اعتبار مجوز ارسال تلگرام؛ هر ۵ روز یک‌بار حتی بدون تغییر داده دوباره ساخته می‌شود
 TG_REFRESH = 5 * 86400
 LOG_TTL = 14 * 86400     # اعتبار مجوز ارسال لاگ (هر ۵ روز یک‌بار تازه می‌شود)
@@ -288,9 +289,11 @@ def main() -> int:
         write(f"{e['pid']}/data.bin", seal(key, "data", json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode()))
         print(f"{e['name'] or uid}: {len(obj.get('students', []))} دانشجو، {n} فایل")
 
-    blob = pc.encrypt_json(MK, "portal-keys", {"advisors": keys})
-    kf.write_bytes(blob)
-    write("keys.enc", blob)
+    kf.write_bytes(pc.encrypt_json(MK, "portal-keys", {"advisors": keys}))  # نسخه‌ی state: فقط کلیدها
+    pub = {"advisors": keys}
+    if tg_ids.get(ADMIN_TG):  # مجوز ارسال تلگرامِ خودِ مدیر؛ فقط پنل مدیر (با MASTER_KEY) می‌تواند keys.enc را بخواند
+        pub["tg"] = tg_block(ADMIN_TG, "", tg_ids[ADMIN_TG])
+    write("keys.enc", pc.encrypt_json(MK, "portal-keys", pub))
     sf.write_text(json.dumps({"sha": sha, "t": time.time()}))
     flag(True)
     return 0

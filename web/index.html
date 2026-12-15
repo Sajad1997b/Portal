@@ -183,12 +183,14 @@ async function loadAll(){
  MK=b64u(S.mk);if(MK.length!=32)throw Error('کلید اصلی باید یک رشته‌ی base64 با ۳۲ بایت باشد');
  const acc=JSON.parse(dec.decode(await fdec(MK,'accounts',await getBlob('data/accounts.enc')))).accounts||{},seen={},us=[];
  for(const [u,a] of Object.entries(acc))if(a.uid&&!seen[a.uid]){seen[a.uid]=1;us.push({uid:a.uid,name:a.advisor||u,ums:a.ums_uid||''})}
- ADV=[];ERR=[];let i=0;
+ ADV=[];ERR=[];TGI=null;SEL.clear();TBON=false;let i=0;
  await Promise.all([0,1,2,3].map(async()=>{while(i<us.length){const a=us[i++];toast(`دریافت اطلاعات معرف‌ها… ${i} از ${us.length}`);
   try{const o=JSON.parse(dec.decode(await fdec(MK,'advisor:'+a.uid,await getBlob(await advPath(MK,a.uid)))));ADV.push({uid:a.uid,uni:'arak',name:o.advisor||a.name,students:o.students||[],archive:o.archive||[],layout:o.layout||{groups:[]},alayout:o.archive_layout||{groups:[]}})}
   catch(e){ERR.push(a.name+': '+e.message)}
   if(a.ums){try{const u=JSON.parse(dec.decode(await fdec(MK,'advisor:'+a.ums,await getBlob(await advPath(MK,a.ums)))));ADV.push({uid:a.ums,adv:a.uid,uni:'ums',name:u.advisor||a.name,students:u.students||[],archive:u.archive||[],layout:u.layout||{groups:[]},alayout:{groups:[]}})}catch(e){ERR.push(a.name+' (علوم پزشکی): '+e.message)}}}}));
  ADV.sort((x,y)=>x.name.localeCompare(y.name,'fa'));
+ // مجوز ارسال تلگرامِ مدیر (ورک‌فلو portal داخل keys.enc می‌گذارد؛ فقط با MASTER_KEY باز می‌شود). نبودنش فقط دکمه را پنهان می‌کند.
+ try{const r=await fetch('d/keys.enc',{cache:'no-store'});if(r.ok){const k=JSON.parse(dec.decode(await fdec(MK,'portal-keys',new Uint8Array(await r.arrayBuffer()))));TGI=k.tg?{...k.tg,adm:1}:null}}catch{TGI=null}
  try{const c=(await gh('/commits/'+encodeURIComponent(S.br))).commit.committer.date;INFO.at=new Date(c)}catch{INFO.at=null}}
 async function fetchFile(a,s,kind,f,prog){
  if(S.pid){if(!f.h)throw Error('این فایل هنوز برای شما منتشر نشده');const r=await fetch(`d/${S.pid}/f/${f.h}.bin`,{cache:'no-store'});if(!r.ok)throw Error('فایل پیدا نشد ('+r.status+')');return pdec('file:'+f.h,await r.arrayBuffer())}
@@ -264,11 +266,11 @@ const stHtml=v=>String(v||'').trim()?`<span class="st ${stc(v)}">${esc(String(v)
 const RA=new Set(['name_fa','father_name','student_no','faculty','field_of_study','major','title_fa','supervisor1','supervisor2','consultant1','consultant2','gpa']);
 // ---- دریافت در تلگرام (معرف): انتخاب چند فایل ← نوار پایین ← شروع workflow ارسال (مخزن جدا)
 let TGI=null;const SEL=new Map(),TG_MAX=20;let TBON=false;
-const skey=(a,s,k,f)=>a.uni+'|'+s.row+'|'+k+'|'+f.e;
+const skey=(a,s,k,f)=>a.uid+'|'+a.uni+'|'+s.row+'|'+k+'|'+f.e;
 function tbUpd(){const b=$('#tbar'),on=!!(TGI&&SEL.size&&TBON&&MK);b.style.display=on?'flex':'none';
  if(on){$('#nav').style.display='none';$('#tn').textContent=SEL.size.toLocaleString('fa-IR')}else $('#nav').style.display=MK?'flex':'none'}
 function tgSel(n){const{a,s,k,f}=FL[n],key=skey(a,s,k,f);
- if(SEL.has(key))SEL.delete(key);else{if(SEL.size>=TG_MAX)return toast('در هر ارسال حداکثر '+TG_MAX.toLocaleString('fa-IR')+' فایل',3500);SEL.set(key,{u:a.uni,r:+s.row,k,e:f.e})}
+ if(SEL.has(key))SEL.delete(key);else{if(SEL.size>=TG_MAX)return toast('در هر ارسال حداکثر '+TG_MAX.toLocaleString('fa-IR')+' فایل',3500);SEL.set(key,{u:a.uni,r:+s.row,k,e:f.e,...(TGI&&TGI.adm?{a:a.uid}:{})})}
  TBON=SEL.size>0;const on=SEL.has(key),b=$('#tg'+n);if(b){b.classList.toggle('on',on);b.textContent=on?'✓ انتخاب شد':'دریافت در تلگرام'}tbUpd()}
 function tbNext(){TBON=false;tbUpd();back()}
 async function tbSend(){const t=TGI;if(!t||!SEL.size)return;const n=SEL.size,req={t:t.t,f:[...SEL.values()]};TBON=false;tbUpd();
@@ -474,11 +476,13 @@ async function openTg(){WNEXT=openTg;if(!S.pr||!S.pt){V={t:'welset',back:{t:'syn
  if(g){TG.sha=g.sha;TG.ids=JSON.parse(dec.decode(await wopen('tg:cfg',g.bytes)) ).ids||{}}
  V={t:'tgi',back:{t:'sync'},title:'آیدی تلگرام معرف‌ها'};go()}
 const tgSet=(i,v)=>{const d=dig(v),u=INV[i].uid;if(d)TG.ids[u]=d;else delete TG.ids[u]};
-async function tgSave(){for(const [u,c] of Object.entries(TG.ids))if(!/^\d{5,15}$/.test(c)){const a=INV.find(x=>x.uid==u);throw Error('آیدی «'+(a?a.name:u)+'» باید فقط عدد (۵ تا ۱۵ رقم) باشد')}
+const tgAdm=v=>{const d=dig(v);if(d)TG.ids._admin=d;else delete TG.ids._admin};
+async function tgSave(){for(const [u,c] of Object.entries(TG.ids))if(!/^\d{5,15}$/.test(c)){const a=INV.find(x=>x.uid==u);throw Error('آیدی «'+(u=='_admin'?'مدیر':a?a.name:u)+'» باید فقط عدد (۵ تا ۱۵ رقم) باشد')}
  const body={message:'tg config',content:toB64(await wseal('tg:cfg',enc.encode(JSON.stringify({v:1,ids:TG.ids}))))};if(TG.sha)body.sha=TG.sha;
  toast('در حال ذخیره…',20000);const r=await ghw('/contents/tg/config.enc',{method:'PUT',body:JSON.stringify(body)});TG.sha=r.content.sha;
- toast('ثبت شد ✓ ورک‌فلو شروع می‌شود؛ ۱ تا ۳ دقیقه بعد دکمه‌ی «دریافت در تلگرام» برای معرف‌های دارای آیدی فعال می‌شود',9000)}
-const tgi=()=>`<div class=m style="margin:0 4px 10px">آیدی عددی تلگرام هر معرف را وارد کنید (مثلاً با ربات <span dir=ltr>@userinfobot</span> گرفته می‌شود). معرف باید قبلاً ربات ارسال را Start کرده باشد. معرفی که آیدی ندارد دکمه‌ی دریافت در تلگرام را نمی‌بیند. فقط به همین آیدی فایل می‌رسد.</div>`
+ toast('ثبت شد ✓ ورک‌فلو شروع می‌شود؛ ۱ تا ۳ دقیقه بعد دکمه‌ی «دریافت در تلگرام» برای معرف‌های دارای آیدی (و برای خودِ مدیر) فعال می‌شود. برای مدیر، بعد از آن یک‌بار «بازخوانی از گیت‌هاب» بزنید.',11000)}
+const tgi=()=>`<div class=m style="margin:0 4px 10px">آیدی عددی تلگرام هر معرف را وارد کنید (مثلاً با ربات <span dir=ltr>@userinfobot</span> گرفته می‌شود). معرف باید قبلاً ربات ارسال را Start کرده باشد. معرفی که آیدی ندارد دکمه‌ی دریافت در تلگرام را نمی‌بیند. فقط به همین آیدی فایل می‌رسد.<br>ردیف «من (مدیر)» آیدی خودِ شماست: با آن، در پنل مدیر کنار فایل‌ها دکمه‌ی «دریافت در تلگرام» می‌آید (فایل‌ها به همین آیدی می‌رسد).</div>`
+ +`<div class=c><div class=r><b>من (مدیر)</b></div><input dir=ltr inputmode=numeric placeholder="آیدی عددی تلگرام من" value="${esc(TG.ids._admin||'')}" oninput="tgAdm(this.value)" autocomplete=off></div>`
  +INV.map((a,i)=>`<div class=c><div class=r><b>${esc(a.name||'بدون نام')}</b></div><input dir=ltr inputmode=numeric placeholder="آیدی عددی تلگرام" value="${esc(TG.ids[a.uid]||'')}" oninput="tgSet(${i},this.value)" autocomplete=off></div>`).join('')
  +'<div class=row><button class=p onclick="act(tgSave)">ذخیره و انتشار</button></div>';
 // ---- گزارش فعالیت معرف‌ها (پنل مدیر): لاگ‌ها رمزشده در «مخزن لاگ» (Private) هستند؛ با توکن فقط‌خواندنی همان مخزن + MASTER_KEY خوانده می‌شوند
