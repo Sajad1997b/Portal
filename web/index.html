@@ -394,12 +394,15 @@ async function ghw(path,o={}){
  if(r.status==404&&o.soft)return null;
  if(!r.ok){const t=await r.json().catch(()=>({}));throw Object.assign(Error({401:'توکن نوشتن نامعتبر یا منقضی است',403:'توکن اجازه‌ی نوشتن ندارد (روی همین مخزن باید Contents: Read and write داشته باشد)',404:'مخزن پنل پیدا نشد یا توکن به آن دسترسی ندارد',409:'هم‌زمان تغییر کرده؛ «بازخوانی از گیت‌هاب» را بزنید و دوباره تلاش کنید',422:'ذخیره نشد: '+(t.message||'')}[r.status]||'خطای گیت‌هاب '+r.status),{code:r.status})}
  return r.status==204?null:r.json()}
+// /contents گیت‌هاب بایت‌های باینری (فایل رمزشده) را گاهی با کدگذاری اشتباه برمی‌گرداند (۵۴ بایت ← ۸۱ بایت)، هم در JSON و هم در raw؛
+// پس sha را از /contents می‌گیریم و بایت‌های دقیق را از /git/blobs/<sha>.
+async function ghr(path){const r=await ghw(path,{soft:1});if(!r)return null;const b=await ghw('/git/blobs/'+r.sha);return{sha:r.sha,bytes:b64u(b.content.replace(/\s/g,''))}}
 async function saveS(){const c=await kv('get','cfg');if(!c)throw Error('اتصال ذخیره‌شده‌ای روی این گوشی نیست');const k=await wrapKey(c.mode,c.cred),iv=rnd(12);
  await kv('put','cfg',{...c,iv,data:new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(JSON.stringify(S))))})}
-async function wimgLoad(id){const r=await ghw('/contents/welcome/i-'+id+'.enc',{soft:1});if(!r)return;const u=await wopen('welcome:img:'+id,b64u(r.content.replace(/\s/g,'')));W.imgs[id]={u,url:URL.createObjectURL(new Blob([u],{type:'image/jpeg'})),saved:1}}
-async function loadWel(){toast('در حال دریافت پیام‌ها…');const r=await ghw('/contents/welcome/config.enc',{soft:1});W={ok:1,msgs:[],imgs:{},sha:null,dirty:0};
+async function wimgLoad(id){const r=await ghr('/contents/welcome/i-'+id+'.enc');if(!r)return;const u=await wopen('welcome:img:'+id,r.bytes);W.imgs[id]={u,url:URL.createObjectURL(new Blob([u],{type:'image/jpeg'})),saved:1}}
+async function loadWel(){toast('در حال دریافت پیام‌ها…');const r=await ghr('/contents/welcome/config.enc');W={ok:1,msgs:[],imgs:{},sha:null,dirty:0};
  if(r){W.sha=r.sha;
-  try{if(!r.content)throw Error('empty');W.msgs=(JSON.parse(dec.decode(await wopen('welcome:cfg',b64u(r.content.replace(/\s/g,''))))).msgs)||[]}
+  try{if(!r.bytes.length)throw Error('empty');W.msgs=(JSON.parse(dec.decode(await wopen('welcome:cfg',r.bytes))).msgs)||[]}
   catch{// فایل با این کلید باز نشد (کلید اصلی دیگری بوده یا فایل خراب است): پیام جدید می‌سازیم؛ ذخیره‌ی بعدی جایگزین فایل قبلی می‌شود (sha آن نگه داشته شده)
    W.msgs=[wnew()];W.dirty=1;W.bad=1;toast('پیام‌های ذخیره‌شده‌ی قبلی با کلید اصلی فعلی باز نشد (کلید اصلی عوض شده یا فایل خراب است). می‌توانید پیام جدید بسازید؛ با «ذخیره و انتشار» فایل قبلی جایگزین می‌شود.',12000)}}else{W.msgs=[wnew()];W.dirty=1}
  await Promise.all(W.msgs.filter(m=>m.img).map(m=>wimgLoad(m.img).catch(()=>{})));if(!W.bad)$('#t').style.display='none'}
@@ -467,8 +470,8 @@ const dig=v=>String(v||'').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(
 async function openTg(){WNEXT=openTg;if(!S.pr||!S.pt){V={t:'welset',back:{t:'sync'},title:'اتصال برای ذخیره‌ی آیدی‌ها'};return go()}
  toast('در حال دریافت…');const r=await fetch('d/keys.enc',{cache:'no-store'});if(!r.ok)throw Error('فایل کلیدها هنوز ساخته نشده؛ ورک‌فلو portal را یک بار اجرا کنید');
  const o=JSON.parse(dec.decode(await fdec(MK,'portal-keys',new Uint8Array(await r.arrayBuffer()))));INV=Object.values(o.advisors).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
- TG={ok:1,ids:{},sha:null};const g=await ghw('/contents/tg/config.enc',{soft:1});
- if(g){TG.sha=g.sha;TG.ids=JSON.parse(dec.decode(await wopen('tg:cfg',b64u(g.content.replace(/\s/g,'')))) ).ids||{}}
+ TG={ok:1,ids:{},sha:null};const g=await ghr('/contents/tg/config.enc');
+ if(g){TG.sha=g.sha;TG.ids=JSON.parse(dec.decode(await wopen('tg:cfg',g.bytes)) ).ids||{}}
  V={t:'tgi',back:{t:'sync'},title:'آیدی تلگرام معرف‌ها'};go()}
 const tgSet=(i,v)=>{const d=dig(v),u=INV[i].uid;if(d)TG.ids[u]=d;else delete TG.ids[u]};
 async function tgSave(){for(const [u,c] of Object.entries(TG.ids))if(!/^\d{5,15}$/.test(c)){const a=INV.find(x=>x.uid==u);throw Error('آیدی «'+(a?a.name:u)+'» باید فقط عدد (۵ تا ۱۵ رقم) باشد')}
@@ -480,10 +483,14 @@ const tgi=()=>`<div class=m style="margin:0 4px 10px">آیدی عددی تلگر
  +'<div class=row><button class=p onclick="act(tgSave)">ذخیره و انتشار</button></div>';
 // ---- گزارش فعالیت معرف‌ها (پنل مدیر): لاگ‌ها رمزشده در «مخزن لاگ» (Private) هستند؛ با توکن فقط‌خواندنی همان مخزن + MASTER_KEY خوانده می‌شوند
 let LGD={},LGE={};
-async function ghl(uid){const r=await fetch('https://api.github.com/repos/'+S.lr+'/contents/logs/'+encodeURIComponent(uid)+'.enc',{cache:'no-store',headers:{Authorization:'Bearer '+S.lt,Accept:'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'}});
+async function ghl(uid){const H={Authorization:'Bearer '+S.lt,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},U='https://api.github.com/repos/'+S.lr;
+ let r=await fetch(U+'/contents/logs/'+encodeURIComponent(uid)+'.enc',{cache:'no-store',headers:H});
  if(r.status==404)return null;
  if(!r.ok)throw Error({401:'توکن لاگ نامعتبر یا منقضی است',403:'توکن لاگ دسترسی کافی ندارد',404:'مخزن لاگ پیدا نشد'}[r.status]||'خطای گیت‌هاب '+r.status);
- return JSON.parse(dec.decode(await wopen('logs:v1',new Uint8Array(await r.arrayBuffer()))))}
+ const m=await r.json();r=await fetch(U+'/git/blobs/'+m.sha,{cache:'no-store',headers:H});
+ if(!r.ok)throw Error('خطای گیت‌هاب '+r.status);
+ const j=await r.json();
+ return JSON.parse(dec.decode(await wopen('logs:v1',b64u(j.content.replace(/\s/g,'')))))}
 async function openLgs(){if(!(S.lr&&S.lt)){V={t:'lgset',back:{t:'sync'},title:'اتصال به مخزن لاگ'};return go()}
  toast('در حال دریافت…');const r=await fetch('d/keys.enc',{cache:'no-store'});if(!r.ok)throw Error('فایل کلیدها هنوز ساخته نشده؛ ورک‌فلو portal را یک بار اجرا کنید');
  const o=JSON.parse(dec.decode(await fdec(MK,'portal-keys',new Uint8Array(await r.arrayBuffer()))));INV=Object.values(o.advisors).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
@@ -524,8 +531,8 @@ const lgv=()=>{const d=LGD[V.u];if(!d)return'<div class=empty>پیدا نشد</d
 let INV=[],LK={ok:0,cfg:{rot:{},off:[]},sha:null};
 // ---- مدیریت لینک‌ها: تنظیمات رمزشده در links/config.enc ذخیره می‌شود؛ ورک‌فلو portal با push اجرا می‌شود و کلیدها/داده‌ها را مطابق آن می‌سازد
 async function loadLk(){LK={ok:0,cfg:{rot:{},off:[]},sha:null};if(!(S.pr&&S.pt))return;
- const r=await ghw('/contents/links/config.enc',{soft:1});LK.ok=1;
- if(r){LK.sha=r.sha;const c=JSON.parse(dec.decode(await wopen('links:cfg',b64u(r.content.replace(/\s/g,'')))));LK.cfg={rot:c.rot||{},off:c.off||[],ts:c.ts||0,lf:c.lf||0}}}
+ const r=await ghr('/contents/links/config.enc');LK.ok=1;
+ if(r){LK.sha=r.sha;const c=JSON.parse(dec.decode(await wopen('links:cfg',r.bytes)));LK.cfg={rot:c.rot||{},off:c.off||[],ts:c.ts||0,lf:c.lf||0}}}
 async function openInv(){toast('در حال دریافت…');const r=await fetch('d/keys.enc',{cache:'no-store'});if(!r.ok)throw Error('فایل کلیدها هنوز ساخته نشده؛ ورک‌فلو portal را یک بار اجرا کنید');
  const o=JSON.parse(dec.decode(await fdec(MK,'portal-keys',new Uint8Array(await r.arrayBuffer()))));INV=Object.values(o.advisors).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
  try{await loadLk()}catch(e){LK.ok=0;toast('تنظیمات مدیریت لینک خوانده نشد: '+(e.message||e),6000)}
